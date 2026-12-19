@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>FF6 納爾謝雪夜 V2 · 劇情 × ATB 回合 × 動作即時打擊試玩版</title>
 <style>
   :root {
@@ -13,123 +13,237 @@
     --ff-cyan: #6ef3ff;
     --ff-red: #ff6b78;
     --ff-green: #69f0ae;
-    --ff-purple: #c792ea;
   }
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
   html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%;
+    margin: 0; padding: 0; width: 100%; height: 100dvh;
     background: #070a14;
     color: #eef4ff;
-    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", monospace;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
     overflow: hidden;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    touch-action: manipulation;
   }
+
+  /* Clean 3-row shell: Top Bar + 16:9 Stage + Dedicated Bottom Control Deck (ZERO overlap on phone!) */
+  #app {
+    width: 100%; height: 100dvh;
+    display: flex; flex-direction: column;
+    align-items: center;
+    padding: env(safe-area-inset-top, 4px) 6px env(safe-area-inset-bottom, 6px) 6px;
+    gap: 6px;
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
+  .ff-box {
+    background: linear-gradient(180deg, rgba(25,44,112,0.95) 0%, rgba(9,16,50,0.97) 100%);
+    border: 2px solid var(--ff-border);
+    box-shadow: inset 0 0 0 1.5px #2b458f, 0 3px 12px rgba(0,0,0,0.65);
+    border-radius: 6px;
+    color: #f3f7ff;
+    text-shadow: 1px 1px 0 #070b1e;
+  }
+
+  /* Row 1: Top Toolbar (outside canvas!) */
+  #top-bar {
+    width: 100%;
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; padding: 5px 8px;
+    flex-wrap: wrap;
+  }
+  #brand {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 900; white-space: nowrap;
+  }
+  #top-btns {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  }
+  .pill-btn {
+    cursor: pointer; border: 1.5px solid #9ab7ee; border-radius: 5px;
+    background: linear-gradient(180deg, #27449c 0%, #15255e 100%);
+    color: #fff; font-weight: 700; padding: 4px 8px;
+    font-size: 12px; line-height: 1.2; text-shadow: 1px 1px 0 #08102b;
+    touch-action: manipulation;
+  }
+  .pill-btn:hover { filter: brightness(1.18); }
+  .pill-btn:active { transform: scale(0.96); }
+  .pill-btn.hot { border-color: var(--ff-gold); background: linear-gradient(180deg, #9b2c43 0%, #521325 100%); }
+  .pill-btn.act { border-color: var(--ff-cyan); background: linear-gradient(180deg, #166a87 0%, #0d3b52 100%); }
+
+  /* Row 2: 16:9 Pixel Canvas Stage */
   #stage-wrap {
     position: relative;
-    width: min(100vw, calc(100vh * 16 / 9));
-    height: min(100vh, calc(100vw * 9 / 16));
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 54dvh;
+    max-width: calc(54dvh * 16 / 9);
+    flex: 0 0 auto;
     background: #0d1222;
-    box-shadow: 0 0 54px rgba(40, 125, 200, 0.32), 0 0 0 2px #2a3a60;
+    border: 2px solid #2e426e;
+    border-radius: 6px;
     overflow: hidden;
+    box-shadow: 0 0 30px rgba(40, 125, 200, 0.25);
+    touch-action: none;
   }
   canvas#game {
     width: 100%; height: 100%;
     display: block;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
+    touch-action: none;
   }
-  .ff-box {
-    background: linear-gradient(180deg, rgba(25,44,112,0.94) 0%, rgba(9,16,50,0.96) 100%);
-    border: 2px solid var(--ff-border);
-    box-shadow: inset 0 0 0 2px #2b458f, 0 4px 16px rgba(0,0,0,0.7);
-    border-radius: 6px;
-    color: #f3f7ff;
-    text-shadow: 1px 1px 0 #070b1e;
-  }
-  #top-bar {
-    position: absolute; top: 8px; left: 8px; right: 8px;
-    display: flex; align-items: center; justify-content: space-between;
-    pointer-events: none; gap: 6px; z-index: 20; flex-wrap: wrap;
-  }
-  #top-bar .ff-box {
-    pointer-events: auto;
-    padding: 4px 9px; font-size: clamp(10px, 1.25vw, 13px);
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-  }
-  .pill-btn {
-    cursor: pointer; border: 1.5px solid #9ab7ee; border-radius: 4px;
-    background: linear-gradient(180deg, #27449c 0%, #15255e 100%);
-    color: #fff; font-weight: 700; padding: 3px 8px;
-    font-size: clamp(10px, 1.2vw, 12.5px); text-shadow: 1px 1px 0 #08102b;
-    transition: transform 0.08s, filter 0.12s;
-  }
-  .pill-btn:hover { filter: brightness(1.22); }
-  .pill-btn:active { transform: translateY(1px); }
-  .pill-btn.hot { border-color: var(--ff-gold); background: linear-gradient(180deg, #9b2c43 0%, #521325 100%); }
-  .pill-btn.act { border-color: var(--ff-cyan); background: linear-gradient(180deg, #166a87 0%, #0d3b52 100%); }
 
+  /* Lightweight in-stage overlays ONLY (never covers controls) */
   #battle-banner {
-    position: absolute; top: 48px; left: 50%; transform: translateX(-50%);
-    padding: 5px 16px; font-size: clamp(11px, 1.45vw, 15px); font-weight: 800;
-    letter-spacing: 0.4px; white-space: nowrap; z-index: 22;
-    opacity: 0; transition: opacity 0.18s; pointer-events: none;
+    position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    padding: 4px 12px; font-size: clamp(11px, 2.8vw, 14px); font-weight: 800;
+    max-width: 94%; text-align: center; z-index: 10;
+    opacity: 0; transition: opacity 0.16s; pointer-events: none;
   }
   #battle-banner.show { opacity: 1; }
-  #battle-banner.danger { border-color: #ff6b78; background: linear-gradient(180deg, rgba(130,22,42,0.96), rgba(55,9,22,0.98)); color: #ffe6a8; }
-
-  #explore-hint {
-    position: absolute; bottom: 10px; left: 10px;
-    padding: 6px 11px; font-size: clamp(10px, 1.2vw, 12.5px);
-    z-index: 15; line-height: 1.45;
+  #battle-banner.danger {
+    border-color: #ff6b78;
+    background: linear-gradient(180deg, rgba(130,22,42,0.96), rgba(55,9,22,0.98));
+    color: #ffe6a8;
   }
 
-  /* ATB Battle Bottom HUD */
-  #battle-ui {
-    position: absolute; left: 8px; right: 8px; bottom: 8px;
-    display: none; grid-template-columns: 1.35fr 1.2fr; gap: 8px;
-    z-index: 20;
+  #enemy-hud {
+    position: absolute; bottom: 6px; left: 6px;
+    display: none; flex-direction: column; gap: 4px; z-index: 10;
   }
-  #battle-ui.active { display: grid; }
+  #enemy-hud.active { display: flex; }
+  .enemy-card {
+    padding: 3px 7px; min-width: 145px; max-width: 210px;
+    cursor: pointer; font-size: 11px;
+  }
+  .enemy-card.targeted { border-color: var(--ff-gold); box-shadow: 0 0 8px rgba(255,217,102,0.55); }
+  .enemy-card.charging { border-color: #ff5c77; box-shadow: 0 0 12px rgba(255,80,110,0.85); }
+  .enemy-card.dead { opacity: 0.35; }
+
+  #combo-badge {
+    position: absolute; bottom: 8px; right: 8px;
+    padding: 3px 10px; font-size: clamp(13px, 3vw, 20px); font-weight: 900;
+    color: var(--ff-gold); display: none; z-index: 10; pointer-events: none;
+  }
+
+  /* Result modal inside stage or full app */
+  #result-modal {
+    position: fixed; inset: 0; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(5, 8, 22, 0.72); z-index: 50; padding: 16px;
+  }
+  #result-modal.show { display: flex; }
+  #result-card { padding: 18px 22px; text-align: center; width: min(94vw, 380px); }
+  #result-title { font-size: 22px; font-weight: 900; margin-bottom: 8px; }
+  #result-sub { font-size: 13px; color: #c7d8ff; margin-bottom: 14px; line-height: 1.55; white-space: pre-line; }
+  #result-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+  /* Row 3: Dedicated Control Deck (sits cleanly BELOW canvas — zero overlap!) */
+  #deck {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  /* Dialogue Deck (replaces bottom controls cleanly during story!) */
+  #dialogue-panel {
+    display: none;
+    width: 100%;
+    padding: 10px 12px;
+    grid-template-columns: 64px 1fr;
+    gap: 10px;
+    align-items: center;
+    cursor: pointer;
+    position: relative;
+  }
+  #dialogue-panel.show { display: grid; }
+  #dlg-portrait {
+    width: 64px; height: 64px; border: 2px solid #8eb0ef; border-radius: 6px;
+    background: radial-gradient(circle at 50% 45%, #233875, #0a1029);
+    image-rendering: pixelated;
+  }
+  #dlg-name { font-size: 14px; font-weight: 900; color: var(--ff-gold); margin-bottom: 4px; padding-right: 64px; }
+  #dlg-text { font-size: 13.5px; line-height: 1.5; min-height: 42px; color: #f5f9ff; }
+  #dlg-next { font-size: 11px; color: var(--ff-cyan); text-align: right; margin-top: 4px; animation: blink 0.9s infinite; }
+  #dlg-skip { position: absolute; right: 8px; top: 8px; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+  /* Explore Deck */
+  #explore-deck {
+    display: none;
+    width: 100%;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+  }
+  #explore-deck.active { display: flex; }
+  #explore-info {
+    flex: 1; font-size: 12px; line-height: 1.5; color: #cfe0ff;
+  }
+
+  /* ATB Battle Deck */
+  #battle-deck {
+    display: none;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 6px;
+    grid-template-columns: 1.25fr 1fr;
+  }
+  #battle-deck.active { display: grid; }
   #cmd-panel {
-    padding: 7px 9px; display: flex; flex-direction: column; justify-content: space-between;
-    min-height: clamp(110px, 19vh, 146px);
+    padding: 7px 8px; display: flex; flex-direction: column; gap: 5px;
+    overflow-y: auto;
   }
   #cmd-title {
-    font-size: clamp(11px, 1.3vw, 14px); font-weight: 800; color: var(--ff-gold);
-    margin-bottom: 5px; display: flex; justify-content: space-between;
+    font-size: 12.5px; font-weight: 800; color: var(--ff-gold);
+    display: flex; justify-content: space-between; align-items: center;
   }
   #cmd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
   .cmd-btn {
-    cursor: pointer; text-align: left; padding: 5px 8px;
-    border: 1.5px solid #6e8ed1; border-radius: 4px;
-    background: linear-gradient(180deg, rgba(35,61,148,0.88), rgba(16,29,78,0.94));
-    color: #fff; font-size: clamp(10.5px, 1.22vw, 13px); font-weight: 700;
-    display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; text-align: left; padding: 7px 8px;
+    border: 1.5px solid #6e8ed1; border-radius: 5px;
+    background: linear-gradient(180deg, rgba(35,61,148,0.9), rgba(16,29,78,0.96));
+    color: #fff; font-size: 12px; font-weight: 700;
+    display: flex; justify-content: space-between; align-items: center; gap: 4px;
     text-shadow: 1px 1px 0 #070b1e;
+    min-height: 36px;
   }
   .cmd-btn.limit-ready {
     border-color: var(--ff-gold);
     background: linear-gradient(180deg, rgba(168,85,22,0.95), rgba(92,22,55,0.95));
     box-shadow: 0 0 10px rgba(255,217,102,0.55);
   }
-  .cmd-btn:hover:not(:disabled) {
-    border-color: var(--ff-gold); filter: brightness(1.18);
-  }
+  .cmd-btn:active:not(:disabled) { transform: scale(0.97); }
   .cmd-btn:disabled { opacity: 0.38; cursor: not-allowed; }
-  .cmd-cost { font-size: 0.8em; color: var(--ff-cyan); font-weight: 600; }
+  .cmd-cost { font-size: 10.5px; color: var(--ff-cyan); font-weight: 600; white-space: nowrap; }
 
   #party-panel {
-    padding: 7px 10px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+    padding: 7px 9px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
   }
   .party-row {
-    display: grid; grid-template-columns: 78px 1fr 56px 72px 58px; align-items: center; gap: 6px;
-    padding: 4px 6px; border-radius: 4px; border: 1px solid transparent;
+    display: grid; grid-template-columns: 62px 1fr 48px 58px 48px; align-items: center; gap: 5px;
+    padding: 4px 5px; border-radius: 4px; border: 1px solid transparent;
   }
   .party-row.ready { border-color: var(--ff-gold); background: rgba(255, 217, 102, 0.14); }
   .party-row.dead { opacity: 0.42; }
-  .p-name { font-weight: 800; font-size: clamp(11px, 1.3vw, 14px); }
+  .p-name { font-weight: 800; font-size: 12.5px; white-space: nowrap; }
   .bar-wrap { display: flex; flex-direction: column; gap: 2px; }
-  .bar-lbl { display: flex; justify-content: space-between; font-size: clamp(9.5px, 1.05vw, 11px); }
+  .bar-lbl { display: flex; justify-content: space-between; font-size: 10px; }
   .bar-track {
     height: 6px; background: #070c21; border: 1px solid #5974b0; border-radius: 2px; overflow: hidden;
   }
@@ -142,173 +256,202 @@
   .lim-fill { background: linear-gradient(90deg, #c75bff, #ff79c6); }
   .lim-fill.full { background: linear-gradient(90deg, #ffcf40, #ff6b9d); box-shadow: 0 0 8px #ffd966; }
 
-  #enemy-hud {
-    position: absolute; top: 48px; left: 10px;
-    display: none; flex-direction: column; gap: 5px; z-index: 20;
+  /* Action ARPG Deck (Handheld Gamepad Layout: Left D-Pad, Right Action Buttons!) */
+  #action-deck {
+    display: none;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    gap: 6px;
   }
-  #enemy-hud.active { display: flex; }
-  .enemy-card { padding: 5px 9px; min-width: 190px; cursor: pointer; font-size: clamp(10.5px, 1.2vw, 12.5px); }
-  .enemy-card.targeted { border-color: var(--ff-gold); box-shadow: 0 0 10px rgba(255,217,102,0.5); }
-  .enemy-card.charging { border-color: #ff5c77; box-shadow: 0 0 14px rgba(255,80,110,0.8); }
-  .enemy-card.dead { opacity: 0.35; }
-
-  /* Action ARPG HUD */
-  #action-hud {
-    position: absolute; left: 10px; right: 10px; bottom: 10px;
-    display: none; align-items: flex-end; justify-content: space-between;
-    pointer-events: none; gap: 8px; z-index: 20;
+  #action-deck.active { display: flex; }
+  #act-stats {
+    padding: 6px 10px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center;
+    font-size: 11.5px;
   }
-  #action-hud.active { display: flex; }
-  #act-stats { pointer-events: auto; padding: 7px 11px; min-width: 245px; font-size: clamp(10.5px, 1.2vw, 12.5px); }
-  #act-btns { pointer-events: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  #act-controls-row {
+    flex: 1 1 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 4px 6px;
+  }
+  #act-btns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(66px, 92px));
+    gap: 6px;
+  }
   .act-skill-btn {
-    cursor: pointer; border: 2px solid #9ab7ee; border-radius: 8px;
-    background: linear-gradient(180deg, rgba(28,50,126,0.92), rgba(11,20,58,0.95));
-    color: #fff; font-weight: 800; padding: 8px 10px; min-width: 68px;
-    font-size: clamp(10.5px, 1.2vw, 12.5px); text-align: center;
-    text-shadow: 1px 1px 0 #070b1e; position: relative;
+    cursor: pointer; border: 2px solid #9ab7ee; border-radius: 10px;
+    background: linear-gradient(180deg, rgba(28,50,126,0.94), rgba(11,20,58,0.97));
+    color: #fff; font-weight: 800; padding: 8px 4px;
+    font-size: 12px; text-align: center; line-height: 1.25;
+    text-shadow: 1px 1px 0 #070b1e;
+    touch-action: manipulation;
   }
+  .act-skill-btn.primary { border-color: #6ef3ff; background: linear-gradient(180deg, #1b5c8c, #0e2c4f); }
   .act-skill-btn.ready-limit { border-color: var(--ff-gold); background: linear-gradient(180deg, #b5451b, #61143d); box-shadow: 0 0 12px rgba(255,217,102,0.7); }
-  .act-skill-btn:active { transform: scale(0.95); }
-  .act-cd { font-size: 0.78em; color: var(--ff-cyan); display: block; margin-top: 2px; }
+  .act-skill-btn:active { transform: scale(0.94); }
+  .act-cd { font-size: 10px; color: var(--ff-cyan); display: block; margin-top: 2px; }
 
-  #combo-badge {
-    position: absolute; top: 52px; right: 14px;
-    padding: 5px 12px; font-size: clamp(14px, 2vw, 22px); font-weight: 900;
-    color: var(--ff-gold); display: none; z-index: 21; pointer-events: none;
+  /* Reusable Smooth Touch D-Pad (supports finger sliding across directions!) */
+  .dpad-box {
+    display: grid;
+    grid-template-columns: 44px 44px 44px;
+    grid-template-rows: 44px 44px 44px;
+    gap: 3px;
+    touch-action: none;
+    flex: 0 0 auto;
   }
-
-  /* FF6 Dialogue Story Box */
-  #dialogue-overlay {
-    position: absolute; inset: 0; display: none;
-    align-items: flex-end; justify-content: center;
-    padding: 16px; background: rgba(5, 8, 22, 0.34); z-index: 35;
-  }
-  #dialogue-overlay.show { display: flex; }
-  #dialogue-box {
-    width: min(94%, 680px); padding: 12px 16px;
-    display: grid; grid-template-columns: 76px 1fr; gap: 14px; align-items: center;
-    cursor: pointer; position: relative;
-  }
-  #dlg-portrait {
-    width: 72px; height: 72px; border: 2px solid #8eb0ef; border-radius: 6px;
-    background: radial-gradient(circle at 50% 45%, #233875, #0a1029);
-    image-rendering: pixelated; overflow: hidden;
-  }
-  #dlg-name { font-size: clamp(13px, 1.5vw, 16px); font-weight: 900; color: var(--ff-gold); margin-bottom: 4px; }
-  #dlg-text { font-size: clamp(12.5px, 1.45vw, 15px); line-height: 1.55; min-height: 44px; color: #f5f9ff; }
-  #dlg-next { position: absolute; right: 12px; bottom: 8px; font-size: 12px; color: var(--ff-cyan); animation: blink 0.9s infinite; }
-  #dlg-skip { position: absolute; right: 10px; top: 8px; }
-  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
-
-  /* Result Overlay */
-  #result-modal {
-    position: absolute; inset: 0; display: none;
-    align-items: center; justify-content: center;
-    background: rgba(5, 8, 22, 0.62); z-index: 32;
-  }
-  #result-modal.show { display: flex; }
-  #result-card { padding: 20px 26px; text-align: center; min-width: 310px; max-width: 92%; }
-  #result-title { font-size: 24px; font-weight: 900; margin-bottom: 8px; }
-  #result-sub { font-size: 13.5px; color: #c7d8ff; margin-bottom: 16px; line-height: 1.55; white-space: pre-line; }
-  #result-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-
-  /* Touch D-pad */
-  #dpad {
-    position: absolute; bottom: 12px; right: 12px; z-index: 18;
-    display: grid; grid-template-columns: 36px 36px 36px; grid-template-rows: 36px 36px;
-    gap: 4px; opacity: 0.72;
-  }
-  #dpad.hidden { display: none; }
   .dp-btn {
-    border: 1.5px solid #9ab7ee; border-radius: 6px;
-    background: rgba(20, 35, 92, 0.85); color: #fff; font-weight: 800; font-size: 14px;
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #9ab7ee; border-radius: 8px;
+    background: linear-gradient(180deg, #213a8c, #111f52);
+    color: #fff; font-weight: 900; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none;
   }
-  .dp-btn:active { background: rgba(70, 110, 220, 0.95); }
+  .dp-btn.pressed { background: #3f72e0; border-color: var(--ff-gold); }
+  .dp-center {
+    border-radius: 50%; background: rgba(110, 145, 220, 0.22);
+    border: 1px solid rgba(154,183,238,0.35);
+  }
+
+  /* Responsive Portrait Phone Tuning (< 720px wide) */
+  @media (max-width: 720px) {
+    #stage-wrap { max-height: 44dvh; max-width: 100%; }
+    #brand { font-size: 12px; }
+    .pill-btn { padding: 4px 7px; font-size: 11px; }
+    #battle-deck {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+    }
+    #party-panel { order: -1; padding: 5px 8px; gap: 4px; }
+    #cmd-panel { padding: 6px 7px; }
+    .cmd-btn { padding: 6px 7px; font-size: 11.5px; min-height: 34px; }
+    #explore-deck { flex-direction: row; padding: 8px; }
+    #explore-info { font-size: 11px; }
+    .dpad-box {
+      grid-template-columns: 42px 42px 42px;
+      grid-template-rows: 42px 42px 42px;
+    }
+    #act-btns {
+      grid-template-columns: repeat(2, minmax(74px, 1fr));
+      width: 100%;
+    }
+    #act-limit { grid-column: span 2; }
+  }
+
+  /* Desktop Big Screen: give stage generous height */
+  @media (min-width: 900px) and (min-height: 620px) {
+    #stage-wrap {
+      max-height: 66dvh;
+      max-width: calc(66dvh * 16 / 9);
+    }
+  }
 </style>
 </head>
 <body>
-<div id="stage-wrap">
-  <canvas id="game" width="640" height="360"></canvas>
-
-  <div id="top-bar">
-    <div class="ff-box">
-      <span style="color:var(--ff-gold);font-weight:900;">FF6 納爾謝雪夜 V2</span>
-      <span id="mode-tag" style="color:var(--ff-cyan);">廣場探索</span>
+<div id="app">
+  <!-- Row 1: Top Toolbar (NEVER covers canvas!) -->
+  <div id="top-bar" class="ff-box">
+    <div id="brand">
+      <span style="color:var(--ff-gold);">FF6 納爾謝雪夜</span>
+      <span id="mode-tag" style="color:var(--ff-cyan);font-size:11.5px;">廣場探索</span>
     </div>
-    <div class="ff-box">
-      <button id="btn-switch-combat" class="pill-btn act">🎮 切換動作即時打擊 (Tab)</button>
-      <button id="btn-battle" class="pill-btn hot">⚔ ATB 回合對戰 (B)</button>
-      <button id="btn-wolf-count" class="pill-btn">🐺 敵數: 1</button>
-      <button id="btn-story" class="pill-btn">💬 重看劇情</button>
-      <button id="btn-mute" class="pill-btn">🔊 音效</button>
-    </div>
-  </div>
-
-  <div id="battle-banner" class="ff-box">遭遇 魔導冰狼機獸！</div>
-  <div id="enemy-hud"></div>
-  <div id="combo-badge" class="ff-box">0 HIT!</div>
-
-  <div id="explore-hint" class="ff-box">
-    <b>移動：</b>WASD / 方向鍵 / 點雪地走動｜<b>對戰：</b>靠近冰狼或按 <b>B</b>（ATB 回合）｜<b>Tab</b> 一鍵切換<b>動作即時打擊</b>！
-  </div>
-
-  <div id="dpad">
-    <div></div><button class="dp-btn" data-dir="up">▲</button><div></div>
-    <button class="dp-btn" data-dir="left">◀</button>
-    <button class="dp-btn" data-dir="down">▼</button>
-    <button class="dp-btn" data-dir="right">▶</button>
-  </div>
-
-  <!-- ATB Turn-Based HUD -->
-  <div id="battle-ui">
-    <div id="cmd-panel" class="ff-box">
-      <div id="cmd-title">
-        <span id="cmd-actor">等待 ATB 行動條集滿...</span>
-        <span style="font-size:0.8em;color:#a9c2f5;">快捷鍵 1–6</span>
-      </div>
-      <div id="cmd-grid"></div>
-    </div>
-    <div id="party-panel" class="ff-box"></div>
-  </div>
-
-  <!-- Real-Time Action ARPG HUD -->
-  <div id="action-hud">
-    <div id="act-stats" class="ff-box"></div>
-    <div id="act-btns">
-      <button class="act-skill-btn" id="act-slash">⚔ 連斬 (J)<span class="act-cd">3段連擊</span></button>
-      <button class="act-skill-btn" id="act-dodge">💨 閃避 (K)<span class="act-cd" id="cd-dodge">就緒</span></button>
-      <button class="act-skill-btn" id="act-steam">⚙ 蒸氣砲 (U)<span class="act-cd" id="cd-steam">就緒</span></button>
-      <button class="act-skill-btn" id="act-mage">🔥 莉娜協擊 (I)<span class="act-cd" id="cd-mage">就緒</span></button>
-      <button class="act-skill-btn" id="act-limit">💥 必殺 (L)<span class="act-cd" id="cd-limit">0%</span></button>
+    <div id="top-btns">
+      <button id="btn-switch-combat" class="pill-btn act">🎮 動作打擊 (Tab)</button>
+      <button id="btn-battle" class="pill-btn hot">⚔ ATB對戰</button>
+      <button id="btn-wolf-count" class="pill-btn">🐺 1隻</button>
+      <button id="btn-story" class="pill-btn">💬 劇情</button>
+      <button id="btn-mute" class="pill-btn">🔊</button>
     </div>
   </div>
 
-  <!-- FF6 Dialogue Story Overlay -->
-  <div id="dialogue-overlay">
-    <div id="dialogue-box" class="ff-box">
-      <canvas id="dlg-portrait" width="72" height="72"></canvas>
+  <!-- Row 2: 16:9 Crisp Pixel Canvas -->
+  <div id="stage-wrap">
+    <canvas id="game" width="640" height="360"></canvas>
+    <div id="battle-banner" class="ff-box">遭遇 魔導冰狼機獸！</div>
+    <div id="enemy-hud"></div>
+    <div id="combo-badge" class="ff-box">0 HIT!</div>
+  </div>
+
+  <!-- Row 3: Dedicated Control Deck -->
+  <div id="deck">
+    <!-- Dialogue Story Panel -->
+    <div id="dialogue-panel" class="ff-box">
+      <canvas id="dlg-portrait" width="64" height="64"></canvas>
       <div>
         <div id="dlg-name">凱爾 · 蒸氣旅人</div>
         <div id="dlg-text"></div>
+        <div id="dlg-next">▼ 點擊或按 Space 繼續</div>
       </div>
       <button id="dlg-skip" class="pill-btn">跳過 ⏭</button>
-      <div id="dlg-next">▼ 點擊或按 Space 繼續</div>
+    </div>
+
+    <!-- Explore Mode Deck -->
+    <div id="explore-deck" class="ff-box active">
+      <div class="dpad-box" id="dpad-explore">
+        <div></div><div class="dp-btn" data-dir="up">▲</div><div></div>
+        <div class="dp-btn" data-dir="left">◀</div>
+        <div class="dp-center"></div>
+        <div class="dp-btn" data-dir="right">▶</div>
+        <div></div><div class="dp-btn" data-dir="down">▼</div><div></div>
+      </div>
+      <div id="explore-info">
+        <b>探索廣場：</b>用左方十字鍵 / WASD / 點擊雪地移動。<br/>
+        靠近巡邏的 <b>魔導冰狼</b> 觸發對戰，或直接點下方按鈕開打！
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+          <button id="exp-go-atb" class="pill-btn hot">⚔ 立即 ATB 對戰</button>
+          <button id="exp-go-act" class="pill-btn act">🎮 立即動作即時打擊</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ATB Turn-Based Deck -->
+    <div id="battle-deck">
+      <div id="cmd-panel" class="ff-box">
+        <div id="cmd-title">
+          <span id="cmd-actor">等待 ATB 行動條集滿...</span>
+          <span style="font-size:10.5px;color:#a9c2f5;">鍵盤 1–6 / 點擊</span>
+        </div>
+        <div id="cmd-grid"></div>
+      </div>
+      <div id="party-panel" class="ff-box"></div>
+    </div>
+
+    <!-- Action ARPG Handheld Deck -->
+    <div id="action-deck">
+      <div id="act-stats" class="ff-box"></div>
+      <div id="act-controls-row">
+        <div class="dpad-box" id="dpad-action">
+          <div></div><div class="dp-btn" data-dir="up">▲</div><div></div>
+          <div class="dp-btn" data-dir="left">◀</div>
+          <div class="dp-center"></div>
+          <div class="dp-btn" data-dir="right">▶</div>
+          <div></div><div class="dp-btn" data-dir="down">▼</div><div></div>
+        </div>
+        <div id="act-btns">
+          <button class="act-skill-btn primary" id="act-slash">⚔ 連斬(J)<span class="act-cd">3段連擊</span></button>
+          <button class="act-skill-btn" id="act-dodge">💨 閃避(K)<span class="act-cd" id="cd-dodge">就緒</span></button>
+          <button class="act-skill-btn" id="act-steam">⚙ 蒸氣(U)<span class="act-cd" id="cd-steam">就緒</span></button>
+          <button class="act-skill-btn" id="act-mage">🔥 莉娜(I)<span class="act-cd" id="cd-mage">就緒</span></button>
+          <button class="act-skill-btn" id="act-limit">💥 必殺技(L)<span class="act-cd" id="cd-limit">0%</span></button>
+        </div>
+      </div>
     </div>
   </div>
+</div>
 
-  <!-- Result Modal -->
-  <div id="result-modal">
-    <div id="result-card" class="ff-box">
-      <div id="result-title">VICTORY!</div>
-      <div id="result-sub">成功擊退納爾謝雪夜的魔導冰狼！</div>
-      <div id="result-actions">
-        <button id="btn-rematch" class="pill-btn hot">⚔ ATB 再戰</button>
-        <button id="btn-rematch-action" class="pill-btn act">🎮 動作模式再戰</button>
-        <button id="btn-double" class="pill-btn">🐺 挑戰雙狼！</button>
-        <button id="btn-back-explore" class="pill-btn">❄ 回廣場探索</button>
-      </div>
+<!-- Result Modal -->
+<div id="result-modal">
+  <div id="result-card" class="ff-box">
+    <div id="result-title">VICTORY!</div>
+    <div id="result-sub">成功擊退納爾謝雪夜的魔導冰狼！</div>
+    <div id="result-actions">
+      <button id="btn-rematch" class="pill-btn hot">⚔ ATB 再戰</button>
+      <button id="btn-rematch-action" class="pill-btn act">🎮 動作再戰</button>
+      <button id="btn-double" class="pill-btn">🐺 挑戰雙狼！</button>
+      <button id="btn-back-explore" class="pill-btn">❄ 回廣場</button>
     </div>
   </div>
 </div>
@@ -330,7 +473,7 @@
   const pCtx = pCanvas.getContext('2d');
   pCtx.imageSmoothingEnabled = false;
 
-  // --- WebAudio 16-bit Retro SFX ---
+  // --- WebAudio 16-bit Synth SFX ---
   let audioCtx = null;
   let muted = false;
   function ensureAudio() {
@@ -357,7 +500,7 @@
     osc.start(now); osc.stop(now + dur);
   }
   const SFX = {
-    type:      () => beep(640 + Math.random()*120, 0.025, 'triangle', 0.035),
+    type:      () => beep(640 + Math.random()*120, 0.024, 'triangle', 0.03),
     ready:     () => { beep(880, 0.06, 'triangle', 0.09); setTimeout(() => beep(1320, 0.1, 'triangle', 0.09), 60); },
     slash:     () => { beep(560, 0.055, 'sawtooth', 0.09, -380); setTimeout(() => beep(240, 0.08, 'square', 0.075, -140), 35); },
     dodge:     () => beep(360, 0.10, 'triangle', 0.07, 420),
@@ -365,11 +508,11 @@
     steam:     () => { beep(190, 0.18, 'sawtooth', 0.12, -90); setTimeout(() => beep(640, 0.22, 'triangle', 0.09, -400), 55); },
     thunder:   () => { beep(1400, 0.06, 'sawtooth', 0.11, -1100); setTimeout(() => beep(180, 0.24, 'square', 0.13, -110), 55); },
     fire:      () => { beep(300, 0.12, 'sawtooth', 0.11, 420); setTimeout(() => beep(140, 0.28, 'sawtooth', 0.13, -80), 100); },
-    meteor:    () => { [0,110,220,330].forEach(d => setTimeout(() => { beep(240, 0.16, 'sawtooth', 0.11, -170); }, d)); },
+    meteor:    () => { [0,110,220,330].forEach(d => setTimeout(() => beep(240, 0.16, 'sawtooth', 0.11, -170), d)); },
     ice:       () => { beep(1200, 0.09, 'sine', 0.09, -300); setTimeout(() => beep(1650, 0.16, 'triangle', 0.09, -600), 65); },
     heal:      () => { [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.11,'triangle',0.08), i*55)); },
     limit:     () => { [440,554,659,880,1108,1318].forEach((f,i)=>setTimeout(()=>beep(f,0.12,'sawtooth',0.1), i*55)); },
-    charge:    () => { beep(160, 0.35, 'sawtooth', 0.11, 340); },
+    charge:    () => beep(160, 0.35, 'sawtooth', 0.11, 340),
     breakStun: () => { beep(1100, 0.08, 'square', 0.12, -600); setTimeout(() => beep(1500, 0.15, 'triangle', 0.11), 70); },
     bossUlt:   () => { [0,90,180,290].forEach((d,i)=>setTimeout(()=>beep(110 + i*35, 0.28, 'sawtooth', 0.14, -70), d)); },
     hit:       () => beep(150, 0.11, 'square', 0.11, -80),
@@ -388,19 +531,27 @@
     imgs[k] = im;
   });
 
-  // --- Dialogue Story Engine ---
-  let dialogueQueue = [];
-  let dlgIdx = 0;
-  let dlgChar = 0;
-  let dlgTimer = 0;
-  let dlgOnDone = null;
+  // --- Mode Deck Visibility Controller (ensures ONLY 1 deck shows at a time -> ZERO overlap!) ---
+  let mode = 'explore'; // 'explore' | 'transition' | 'battle' | 'action'
   let dialogueActive = false;
+
+  function syncDeckVisibility() {
+    document.getElementById('dialogue-panel').classList.toggle('show', dialogueActive);
+    document.getElementById('explore-deck').classList.toggle('active', !dialogueActive && (mode === 'explore' || mode === 'transition'));
+    document.getElementById('battle-deck').classList.toggle('active',  !dialogueActive && mode === 'battle');
+    document.getElementById('action-deck').classList.toggle('active',  !dialogueActive && mode === 'action');
+    document.getElementById('enemy-hud').classList.toggle('active', mode === 'battle' || mode === 'action');
+  }
+
+  // --- Dialogue Story System ---
+  let dialogueQueue = [];
+  let dlgIdx = 0, dlgChar = 0, dlgTimer = 0, dlgOnDone = null;
 
   const STORY_INTRO = [
     { who: '凱爾 · 蒸氣旅人', sprite: 'traveler', text: '呼……這就是炭礦都市「納爾謝」嗎？連空氣裡都飄著煤煙跟魔導水晶的味道。' },
     { who: '莉娜 · 魔導少女', sprite: 'mage', text: '凱爾，你看噴泉中央的魔導水晶——它在不自然地共鳴！有帝國的魔導獵獸靠近了！' },
     { who: '魔導冰狼機獸', sprite: 'wolf', text: '（低沉的齒輪運轉聲與寒氣咆哮……背部冰晶亮起刺眼青光！）' },
-    { who: '莉娜 · 魔導少女', sprite: 'mage', text: '冰狼怕火！你可以用 ATB 回合對戰，或隨時按「Tab」切換成動作即時打擊模式迎戰！' }
+    { who: '莉娜 · 魔導少女', sprite: 'mage', text: '冰狼怕火！你可以玩經典 ATB 回合對戰，或隨時切換成「動作即時打擊」模式迎戰！' }
   ];
   const STORY_BOSS_PHASE2 = [
     { who: '魔導冰狼機獸', sprite: 'wolf', text: '（背部的魔導核心過載暴走，整座納爾謝廣場瞬間刮起刺骨暴風雪！）' },
@@ -408,29 +559,20 @@
   ];
   const STORY_VICTORY = [
     { who: '莉娜 · 魔導少女', sprite: 'mage', text: '太好了……魔導水晶噴泉的震動平息了。這股冰冷的魔導能量終於散去。' },
-    { who: '凱爾 · 蒸氣旅人', sprite: 'traveler', text: '做得漂亮，莉娜！看來納爾謝深處還有更大的秘密等著我們——先在廣場喘口氣，或再挑戰雙狼吧！' }
+    { who: '凱爾 · 蒸氣旅人', sprite: 'traveler', text: '做得漂亮，莉娜！看來納爾謝深處還有更大的秘密等著我們——再挑戰雙狼或逛逛廣場吧！' }
   ];
 
   function drawPortrait(spriteKey) {
-    pCtx.clearRect(0, 0, 72, 72);
+    pCtx.clearRect(0, 0, 64, 64);
     const im = imgs[spriteKey];
     if (!im) return;
-    if (spriteKey === 'wolf') {
-      pCtx.drawImage(im, 0, 6, 64, 52, -4, 6, 80, 65);
-    } else {
-      // Zoom nicely onto head & upper cloak of studio_64 frame 2
-      pCtx.drawImage(im, 128 + 10, 2, 44, 44, 0, 0, 72, 72);
-    }
+    if (spriteKey === 'wolf') pCtx.drawImage(im, 0, 6, 64, 52, -4, 4, 72, 58);
+    else pCtx.drawImage(im, 128 + 10, 2, 44, 44, 0, 0, 64, 64);
   }
-
   function startDialogue(lines, onDone=null) {
-    dialogueQueue = lines;
-    dlgIdx = 0;
-    dlgChar = 0;
-    dlgTimer = 0;
-    dlgOnDone = onDone;
+    dialogueQueue = lines; dlgIdx = 0; dlgChar = 0; dlgTimer = 0; dlgOnDone = onDone;
     dialogueActive = true;
-    document.getElementById('dialogue-overlay').classList.add('show');
+    syncDeckVisibility();
     showDialogueLine();
   }
   function showDialogueLine() {
@@ -450,49 +592,34 @@
       return;
     }
     dlgIdx++;
-    if (dlgIdx >= dialogueQueue.length) {
-      closeDialogue();
-    } else {
-      showDialogueLine();
-    }
+    if (dlgIdx >= dialogueQueue.length) closeDialogue();
+    else showDialogueLine();
   }
   function closeDialogue() {
     dialogueActive = false;
-    document.getElementById('dialogue-overlay').classList.remove('show');
-    const cb = dlgOnDone;
-    dlgOnDone = null;
+    syncDeckVisibility();
+    const cb = dlgOnDone; dlgOnDone = null;
     if (cb) cb();
   }
-  document.getElementById('dialogue-box').addEventListener('click', (e) => {
+  document.getElementById('dialogue-panel').addEventListener('click', (e) => {
     if (e.target.id === 'dlg-skip') return;
     advanceDialogue();
   });
   document.getElementById('dlg-skip').addEventListener('click', (e) => {
-    e.stopPropagation();
-    closeDialogue();
+    e.stopPropagation(); closeDialogue();
   });
 
   // --- Shared Visual State ---
-  let mode = 'explore'; // 'explore' | 'transition' | 'battle' | 'action'
   let wolfCountSetting = 1;
-  let screenShake = 0;
-  let flashAlpha = 0;
-  let flashColor = '#ffffff';
-  let hitstop = 0;
-  let slowMoTimer = 0;
-  let timeSec = 0;
-  let blizzardBoost = 0;
+  let screenShake = 0, flashAlpha = 0, flashColor = '#ffffff';
+  let hitstop = 0, slowMoTimer = 0, timeSec = 0, blizzardBoost = 0;
 
   const snow = Array.from({length: 72}, () => ({
     x: Math.random() * 640, y: Math.random() * 360,
     vx: -10 - Math.random() * 14, vy: 18 + Math.random() * 24,
     sz: Math.random() > 0.72 ? 2 : 1, a: 0.45 + Math.random() * 0.45
   }));
-  const particles = [];
-  const floatTexts = [];
-  const projectiles = [];
-  const groundWarnings = []; // { x, y, r, t, maxT, kind, onBoom }
-  const afterimages = [];    // { sprite, frame, x, y, facing, life, maxLife, color }
+  const particles = [], floatTexts = [], projectiles = [], groundWarnings = [], afterimages = [];
 
   function spawnParticles(x, y, count, colors, speed=60, life=0.55, grav=0, size=2) {
     for (let i = 0; i < count; i++) {
@@ -518,7 +645,6 @@
     bannerTimer = dur;
   }
 
-  // --- Walkable Plaza Bounds ---
   function canWalk(nx, ny) {
     if (nx < 34 || nx > 602 || ny < 152 || ny > 338) return false;
     if (ny < 182 && nx > 180 && nx < 495) return false;
@@ -529,13 +655,51 @@
     return true;
   }
 
-  // --- Explore Entities ---
   const player = { x: 356, y: 222, facing: -1, frame: 2, animT: 0, moving: false, target: null };
   const trail = Array.from({length: 22}, () => ({ x: 382, y: 236, facing: -1 }));
   const follower = { x: 382, y: 236, facing: -1, frame: 2, animT: 0, moving: false };
   const roamWolf = { x: 188, y: 244, homeX: 188, homeY: 244, facing: 1, frame: 0, animT: 0, patrolT: 0, alert: false };
 
+  // --- Keyboard + Slide-Friendly Touch D-Pad ---
   const keys = {};
+  const dpadState = { up:false, down:false, left:false, right:false };
+
+  function bindDpad(containerId) {
+    const box = document.getElementById(containerId);
+    let activePtr = null;
+    function clearDpad() {
+      dpadState.up = dpadState.down = dpadState.left = dpadState.right = false;
+      box.querySelectorAll('.dp-btn').forEach(b => b.classList.remove('pressed'));
+    }
+    function updateFromPoint(cx, cy) {
+      const rect = box.getBoundingClientRect();
+      const rx = (cx - (rect.left + rect.width/2)) / (rect.width/2);
+      const ry = (cy - (rect.top + rect.height/2)) / (rect.height/2);
+      dpadState.left  = rx < -0.25;
+      dpadState.right = rx >  0.25;
+      dpadState.up    = ry < -0.25;
+      dpadState.down  = ry >  0.25;
+      box.querySelectorAll('.dp-btn').forEach(b => b.classList.toggle('pressed', !!dpadState[b.dataset.dir]));
+      player.target = null;
+    }
+    box.addEventListener('pointerdown', e => {
+      e.preventDefault(); ensureAudio();
+      activePtr = e.pointerId;
+      box.setPointerCapture(e.pointerId);
+      updateFromPoint(e.clientX, e.clientY);
+    });
+    box.addEventListener('pointermove', e => {
+      if (e.pointerId !== activePtr) return;
+      e.preventDefault();
+      updateFromPoint(e.clientX, e.clientY);
+    });
+    const end = e => { if (e.pointerId === activePtr) { activePtr = null; clearDpad(); } };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+  }
+  bindDpad('dpad-explore');
+  bindDpad('dpad-action');
+
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (dialogueActive) {
@@ -543,8 +707,7 @@
       return;
     }
     if (k === 'tab') {
-      e.preventDefault();
-      ensureAudio();
+      e.preventDefault(); ensureAudio();
       if (mode === 'action') switchToBattleFromAnywhere();
       else startActionMode(wolfCountSetting);
       return;
@@ -566,20 +729,9 @@
   });
   window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
-  const dpadState = { up:false, down:false, left:false, right:false };
-  document.querySelectorAll('.dp-btn').forEach(btn => {
-    const dir = btn.dataset.dir;
-    const on = (e) => { e.preventDefault(); dpadState[dir] = true; player.target = null; };
-    const off = (e) => { e.preventDefault(); dpadState[dir] = false; };
-    btn.addEventListener('pointerdown', on);
-    btn.addEventListener('pointerup', off);
-    btn.addEventListener('pointerleave', off);
-    btn.addEventListener('pointercancel', off);
-  });
-
   canvas.addEventListener('pointerdown', e => {
     ensureAudio();
-    if (dialogueActive) return;
+    if (dialogueActive) { advanceDialogue(); return; }
     const rect = canvas.getBoundingClientRect();
     const cx = ((e.clientX - rect.left) / rect.width) * 640;
     const cy = ((e.clientY - rect.top) / rect.height) * 360;
@@ -591,44 +743,31 @@
     }
   });
 
-  function hideAllModeUI() {
-    document.getElementById('explore-hint').style.display = 'none';
-    document.getElementById('dpad').classList.add('hidden');
-    document.getElementById('battle-ui').classList.remove('active');
-    document.getElementById('enemy-hud').classList.remove('active');
-    document.getElementById('action-hud').classList.remove('active');
-    document.getElementById('combo-badge').style.display = 'none';
-    document.getElementById('result-modal').classList.remove('show');
-    projectiles.length = 0;
-    groundWarnings.length = 0;
-  }
-
   function returnToExplore() {
-    mode = 'explore';
-    battle = null;
-    action = null;
-    blizzardBoost = 0;
-    hideAllModeUI();
+    mode = 'explore'; battle = null; action = null; blizzardBoost = 0;
+    projectiles.length = 0; groundWarnings.length = 0;
     player.x = 356; player.y = 222; player.target = null;
     roamWolf.x = 186; roamWolf.y = 244;
     document.getElementById('mode-tag').textContent = '廣場探索';
-    document.getElementById('btn-battle').textContent = '⚔ ATB 回合對戰 (B)';
-    document.getElementById('btn-switch-combat').textContent = '🎮 切換動作即時打擊 (Tab)';
-    document.getElementById('explore-hint').style.display = '';
-    document.getElementById('dpad').classList.remove('hidden');
+    document.getElementById('btn-battle').textContent = '⚔ ATB對戰';
+    document.getElementById('btn-switch-combat').textContent = '🎮 動作打擊 (Tab)';
+    document.getElementById('combo-badge').style.display = 'none';
+    document.getElementById('result-modal').classList.remove('show');
     document.getElementById('battle-banner').classList.remove('show');
+    syncDeckVisibility();
   }
 
   // =========================================================================
-  // MODE A: CLASSIC FF6 ATB BATTLE (12 Skills, Limit Breaks, Boss Charge Ult!)
+  // MODE A: CLASSIC FF6 ATB BATTLE
   // =========================================================================
   let battle = null;
 
   function initBattle(nWolves) {
-    hideAllModeUI();
-    action = null;
-    mode = 'battle';
-    blizzardBoost = 0;
+    action = null; mode = 'battle'; blizzardBoost = 0;
+    projectiles.length = 0; groundWarnings.length = 0;
+    document.getElementById('combo-badge').style.display = 'none';
+    document.getElementById('result-modal').classList.remove('show');
+
     const heroes = [
       {
         id: 'kael', name: '凱爾', role: '蒸氣旅人', sprite: 'traveler',
@@ -636,12 +775,12 @@
         hp: 280, maxHp: 280, mp: 75, maxMp: 75, atb: 55, speed: 28, limit: 35,
         defending: false, hurtT: 0, frame: 2, animT: 0, potions: 3,
         skills: [
-          { name: '⚔ 連環斬擊', cost: 0,  desc: '+20氣', fn: (u,t) => doHeroSkill(u,t,'slash') },
-          { name: '⚙ 蒸氣爆破', cost: 18, desc: 'MP18', fn: (u,t) => doHeroSkill(u,t,'steam') },
-          { name: '⚡ 雷霆魔導彈', cost: 22, desc: 'MP22 斷招', fn: (u,t) => doHeroSkill(u,t,'thunder') },
-          { name: '💥 幻影十字斬', cost: 0,  desc: '氣滿必殺', isLimit: true, fn: (u,t) => doHeroSkill(u,t,'limit_kael') },
-          { name: '🛡 鐵壁防禦', cost: 0,  desc: '減傷60%', fn: (u) => doDefend(u) },
-          { name: '🧪 恢復藥',   cost: 0,  desc: '剩3', isPotion: true, fn: (u) => doPotion(u) }
+          { name: '⚔ 連環斬', cost: 0,  desc: '+22氣', fn: (u,t) => doHeroSkill(u,t,'slash') },
+          { name: '⚙ 蒸氣爆', cost: 18, desc: 'MP18', fn: (u,t) => doHeroSkill(u,t,'steam') },
+          { name: '⚡ 雷霆彈', cost: 22, desc: '斷招', fn: (u,t) => doHeroSkill(u,t,'thunder') },
+          { name: '💥 十字斬', cost: 0,  desc: '必殺', isLimit: true, fn: (u,t) => doHeroSkill(u,t,'limit_kael') },
+          { name: '🛡 鐵壁盾', cost: 0,  desc: '減傷', fn: (u) => doDefend(u) },
+          { name: '🧪 恢復藥', cost: 0,  desc: '剩3', isPotion: true, fn: (u) => doPotion(u) }
         ]
       },
       {
@@ -650,12 +789,12 @@
         hp: 240, maxHp: 240, mp: 110, maxMp: 110, atb: 38, speed: 31, limit: 40,
         defending: false, hurtT: 0, frame: 2, animT: 0,
         skills: [
-          { name: '🔥 爆炎 Fira', cost: 20, desc: 'MP20 弱點', fn: (u,t) => doHeroSkill(u,t,'fire') },
-          { name: '❄ 魔導結晶', cost: 16, desc: 'MP16 緩速', fn: (u,t) => doHeroSkill(u,t,'ice') },
-          { name: '☄ 隕石衝擊', cost: 32, desc: 'MP32 全體', fn: (u,t) => doHeroSkill(u,t,'meteor') },
-          { name: '🌟 幻獸覺醒砲', cost: 0,  desc: '氣滿必殺', isLimit: true, fn: (u,t) => doHeroSkill(u,t,'limit_lina') },
-          { name: '✨ 群體治癒', cost: 22, desc: 'MP22 全補', fn: (u) => doHealAll(u) },
-          { name: '⚡ 魔力充能', cost: 0,  desc: '+35MP', fn: (u) => doFocusMp(u) }
+          { name: '🔥 爆炎',   cost: 20, desc: '弱點', fn: (u,t) => doHeroSkill(u,t,'fire') },
+          { name: '❄ 結晶波', cost: 16, desc: '緩速', fn: (u,t) => doHeroSkill(u,t,'ice') },
+          { name: '☄ 隕石',   cost: 32, desc: '全體', fn: (u,t) => doHeroSkill(u,t,'meteor') },
+          { name: '🌟 覺醒砲', cost: 0,  desc: '必殺', isLimit: true, fn: (u,t) => doHeroSkill(u,t,'limit_lina') },
+          { name: '✨ 群補',   cost: 22, desc: '全補', fn: (u) => doHealAll(u) },
+          { name: '⚡ 充能',   cost: 0,  desc: '+35MP', fn: (u) => doFocusMp(u) }
         ]
       }
     ];
@@ -678,30 +817,25 @@
       busyTimer: 0.65, animAction: null, ended: false
     };
 
-    document.getElementById('mode-tag').textContent = 'ATB 回合對戰';
-    document.getElementById('btn-battle').textContent = '❄ 回廣場探索';
-    document.getElementById('btn-switch-combat').textContent = '🎮 切換動作即時打擊 (Tab)';
-    document.getElementById('battle-ui').classList.add('active');
-    document.getElementById('enemy-hud').classList.add('active');
-    showBanner('ATB 對戰開始！火屬性弱點・雷霆彈可打斷 Boss 蓄力大招！', 2.6);
+    document.getElementById('mode-tag').textContent = 'ATB 回合';
+    document.getElementById('btn-battle').textContent = '❄ 回廣場';
+    document.getElementById('btn-switch-combat').textContent = '🎮 動作打擊 (Tab)';
+    syncDeckVisibility();
+    showBanner('ATB 對戰開始！火屬性弱點・雷霆彈可斷 Boss 大招！', 2.4);
     renderBattleUI();
   }
 
   function triggerEncounter(overrideWolves) {
     if (mode !== 'explore') return;
-    ensureAudio();
-    SFX.encounter();
-    mode = 'transition';
-    flashAlpha = 0.95; flashColor = '#dff6ff'; screenShake = 8;
+    ensureAudio(); SFX.encounter();
+    mode = 'transition'; flashAlpha = 0.95; flashColor = '#dff6ff'; screenShake = 8;
     const count = overrideWolves || wolfCountSetting;
     setTimeout(() => initBattle(count), 320);
   }
   function switchToBattleFromAnywhere() {
-    SFX.encounter();
-    flashAlpha = 0.7; flashColor = '#dff6ff';
+    SFX.encounter(); flashAlpha = 0.7; flashColor = '#dff6ff';
     initBattle(wolfCountSetting);
   }
-
   function getAliveEnemy() {
     if (!battle) return null;
     let e = battle.enemies[battle.selectedEnemyIdx];
@@ -719,16 +853,12 @@
     battle.activeHero = null;
     renderBattleUI();
   }
-
   function interruptIfCharging(target, bonusDmg) {
     if (target.charging) {
-      target.charging = false;
-      target.chargeT = 0;
-      target.stunT = 4.5;
-      blizzardBoost = 0;
+      target.charging = false; target.chargeT = 0; target.stunT = 4.5; blizzardBoost = 0;
       SFX.breakStun();
-      spawnFloatText(target.x, target.y - 62, 'BREAK! 蓄力中斷!', '#6ef3ff', 1.15);
-      showBanner(`⚡ 完美打斷 ${target.name} 的大招蓄力！造成暈眩與額外傷害！`, 2.2);
+      spawnFloatText(target.x, target.y - 62, 'BREAK! 斷招!', '#6ef3ff', 1.15);
+      showBanner(`⚡ 成功打斷 ${target.name} 蓄力大招！暈眩＋額外傷害！`, 2.2);
       return bonusDmg;
     }
     return 0;
@@ -749,7 +879,6 @@
     consumeHeroTurn(hero);
     const isLimit = kind.startsWith('limit_');
     battle.busyTimer = isLimit ? 1.25 : 0.95;
-
     const startX = hero.homeX, startY = hero.homeY;
     const isMelee = (kind === 'slash' || kind === 'steam' || kind === 'limit_kael');
     const dashX = isMelee ? target.x + 34 : hero.homeX - 24;
@@ -760,16 +889,16 @@
       steam: `${hero.name} 釋放「⚙ 蒸氣爆破」！`,
       thunder: `${hero.name} 召喚「⚡ 雷霆魔導彈」！`,
       limit_kael: `💥 LIMIT BREAK！${hero.name}「幻影十字三連斬」！`,
-      fire: `${hero.name} 詠唱「🔥 爆炎魔法 Fira」！`,
+      fire: `${hero.name} 詠唱「🔥 爆炎 Fira」！`,
       ice: `${hero.name} 釋放「❄ 魔導結晶波」！`,
-      meteor: `${hero.name} 詠唱大魔法「☄ 隕石衝擊 Meteor」！`,
+      meteor: `${hero.name} 詠唱大魔法「☄ 隕石衝擊」！`,
       limit_lina: `🌟 LIMIT BREAK！${hero.name}「幻獸覺醒・魔導巨砲」！`
     };
-    showBanner(titles[kind], isLimit ? 2.4 : 1.6, isLimit);
+    showBanner(titles[kind], isLimit ? 2.4 : 1.5, isLimit);
     if (isLimit) { SFX.limit(); flashAlpha = 0.65; flashColor = kind==='limit_kael' ? '#ffe082' : '#d58cff'; }
 
     battle.animAction = {
-      actor: hero, startX, startY, dashX, dashY, t: 0, dur: isLimit ? 1.15 : 0.85, hitDone: false,
+      actor: hero, startX, startY, dashX, dashY, t: 0, dur: isLimit ? 1.12 : 0.84, hitDone: false,
       onHit: () => {
         const aliveE = battle.enemies.filter(e => e.hp > 0);
         if (kind === 'meteor' || kind === 'limit_lina') {
@@ -778,60 +907,43 @@
           aliveE.forEach(e => {
             let dmg = (kind === 'meteor' ? 128 : 225) + Math.floor(Math.random()*28);
             dmg += interruptIfCharging(e, 45);
-            e.hp = Math.max(0, e.hp - dmg);
-            e.hurtT = 0.52;
+            e.hp = Math.max(0, e.hp - dmg); e.hurtT = 0.52;
             spawnParticles(e.x, e.y - 22, 42, kind==='meteor' ? ['#ff5722','#ffab40','#fff59d'] : ['#e040fb','#6ef3ff','#ffffff','#ffd966'], 120, 0.75, -30, 3);
             spawnFloatText(e.x, e.y - 40, `${dmg}!`, '#ffd966', 1.25);
           });
           if (kind === 'limit_lina') {
-            battle.heroes.forEach(h => {
-              if (h.hp > 0) {
-                h.hp = Math.min(h.maxHp, h.hp + 65);
-                spawnFloatText(h.x, h.y - 46, '+65 HP', '#69f0ae', 1.0);
-              }
-            });
+            battle.heroes.forEach(h => { if (h.hp > 0) { h.hp = Math.min(h.maxHp, h.hp + 65); spawnFloatText(h.x, h.y - 46, '+65 HP', '#69f0ae', 1.0); } });
           }
         } else {
           let dmg = 0;
           if (kind === 'slash') {
-            dmg = 64 + Math.floor(Math.random()*18);
-            SFX.slash(); screenShake = 5;
+            dmg = 64 + Math.floor(Math.random()*18); SFX.slash(); screenShake = 5;
             spawnParticles(target.x, target.y - 20, 18, ['#ffffff','#9ff5ff','#ffd966'], 85, 0.45, 0, 2);
           } else if (kind === 'steam') {
-            dmg = 112 + Math.floor(Math.random()*24);
-            SFX.steam(); screenShake = 9; flashAlpha = 0.3; flashColor = '#ffe6b0';
+            dmg = 112 + Math.floor(Math.random()*24); SFX.steam(); screenShake = 9; flashAlpha = 0.3; flashColor = '#ffe6b0';
             spawnParticles(target.x, target.y - 22, 34, ['#f2c97d','#fff6dc','#b8c8dc','#ff9f43'], 105, 0.65, -20, 3);
           } else if (kind === 'thunder') {
-            dmg = 98 + Math.floor(Math.random()*22);
-            dmg += interruptIfCharging(target, 55);
+            dmg = 98 + Math.floor(Math.random()*22); dmg += interruptIfCharging(target, 55);
             if (!target.stunT && Math.random() < 0.65) { target.stunT = 3.2; spawnFloatText(target.x, target.y - 56, 'STUN!', '#fff176', 1.0); }
             SFX.thunder(); screenShake = 9; flashAlpha = 0.4; flashColor = '#fff59d';
             for (let k=0;k<6;k++) spawnParticles(target.x, target.y - 12 - k*20, 6, ['#fff9c4','#ffd54f','#80d8ff'], 70, 0.45, 0, 2);
           } else if (kind === 'limit_kael') {
-            dmg = 248 + Math.floor(Math.random()*36);
-            dmg += interruptIfCharging(target, 60);
-            SFX.slash(); setTimeout(()=>SFX.steam(), 120);
-            screenShake = 14; flashAlpha = 0.55; flashColor = '#ffe082';
+            dmg = 248 + Math.floor(Math.random()*36); dmg += interruptIfCharging(target, 60);
+            SFX.slash(); setTimeout(()=>SFX.steam(), 120); screenShake = 14; flashAlpha = 0.55; flashColor = '#ffe082';
             spawnParticles(target.x, target.y - 22, 52, ['#ffd966','#6ef3ff','#ffffff','#ff7043'], 135, 0.78, 0, 3);
           } else if (kind === 'fire') {
-            dmg = 148 + Math.floor(Math.random()*28);
-            SFX.fire(); screenShake = 10; flashAlpha = 0.4; flashColor = '#ff8a5b';
+            dmg = 148 + Math.floor(Math.random()*28); SFX.fire(); screenShake = 10; flashAlpha = 0.4; flashColor = '#ff8a5b';
             spawnParticles(target.x, target.y - 22, 42, ['#ff4d2e','#ff9f1c','#fff275','#ffffff'], 115, 0.72, -35, 3);
           } else if (kind === 'ice') {
-            dmg = 96 + Math.floor(Math.random()*20);
-            target.slowT = 9.0;
-            SFX.ice(); screenShake = 6;
+            dmg = 96 + Math.floor(Math.random()*20); target.slowT = 9.0; SFX.ice(); screenShake = 6;
             spawnParticles(target.x, target.y - 22, 32, ['#6ef3ff','#d6fbff','#4a90e2','#ffffff'], 95, 0.62, 0, 2);
             spawnFloatText(target.x, target.y - 54, 'SLOW!', '#7cf6ff', 0.9);
           }
-          target.hp = Math.max(0, target.hp - dmg);
-          target.hurtT = 0.45;
+          target.hp = Math.max(0, target.hp - dmg); target.hurtT = 0.45;
           const lbl = kind === 'fire' ? `${dmg}! WEAK` : (isLimit ? `${dmg}!!` : `${dmg}`);
           spawnFloatText(target.x, target.y - 40, lbl, (kind==='fire'||isLimit) ? '#ffe066' : '#ffffff', isLimit ? 1.35 : 1.1);
         }
-        checkPhase2Trigger();
-        checkBattleEnd();
-        renderBattleUI();
+        checkPhase2Trigger(); checkBattleEnd(); renderBattleUI();
       }
     };
   }
@@ -840,48 +952,30 @@
     if (!battle) return;
     const boss = battle.enemies.find(e => e.hp > 0 && !e.phase2Shown && (e.hp / e.maxHp) <= 0.55);
     if (boss) {
-      boss.phase2Shown = true;
-      boss.charging = true;
-      boss.chargeT = 3.8;
-      blizzardBoost = 1.0;
+      boss.phase2Shown = true; boss.charging = true; boss.chargeT = 3.8; blizzardBoost = 1.0;
       SFX.charge();
-      setTimeout(() => {
-        if (battle && !battle.ended && boss.hp > 0) {
-          startDialogue(STORY_BOSS_PHASE2);
-        }
-      }, 450);
+      setTimeout(() => { if (battle && !battle.ended && boss.hp > 0) startDialogue(STORY_BOSS_PHASE2); }, 450);
     }
   }
-
   function doDefend(hero) {
-    hero.defending = true;
-    hero.mp = Math.min(hero.maxMp, hero.mp + 15);
-    hero.limit = Math.min(100, hero.limit + 15);
-    SFX.ready();
-    spawnParticles(hero.x, hero.y - 24, 16, ['#8cd8ff','#ffffff'], 45, 0.5, -15, 2);
+    hero.defending = true; hero.mp = Math.min(hero.maxMp, hero.mp + 15); hero.limit = Math.min(100, hero.limit + 15);
+    SFX.ready(); spawnParticles(hero.x, hero.y - 24, 16, ['#8cd8ff','#ffffff'], 45, 0.5, -15, 2);
     spawnFloatText(hero.x, hero.y - 46, 'DEF +15MP', '#8cd8ff', 0.95);
-    showBanner(`${hero.name} 架起鐵壁防禦（減傷 60%・+15 MP）！`, 1.5);
-    consumeHeroTurn(hero);
-    battle.busyTimer = 0.42;
+    showBanner(`${hero.name} 架起鐵壁防禦（減傷 60%）！`, 1.4);
+    consumeHeroTurn(hero); battle.busyTimer = 0.42;
   }
-
   function doPotion(hero) {
     if (hero.potions <= 0) return;
     hero.potions--; hero.defending = false;
     const tgt = battle.heroes.filter(h => h.hp > 0).sort((a,b) => (a.hp/a.maxHp)-(b.hp/b.maxHp))[0] || hero;
-    const heal = 125;
-    tgt.hp = Math.min(tgt.maxHp, tgt.hp + heal);
-    SFX.heal();
+    tgt.hp = Math.min(tgt.maxHp, tgt.hp + 125); SFX.heal();
     spawnParticles(tgt.x, tgt.y - 24, 24, ['#69f0ae','#d7ffea','#ffe680'], 55, 0.65, -35, 2);
-    spawnFloatText(tgt.x, tgt.y - 46, `+${heal}`, '#69f0ae', 1.15);
-    showBanner(`${hero.name} 使用恢復藥，${tgt.name} 恢復 ${heal} HP！`, 1.5);
-    consumeHeroTurn(hero);
-    battle.busyTimer = 0.5;
+    spawnFloatText(tgt.x, tgt.y - 46, '+125', '#69f0ae', 1.15);
+    showBanner(`${hero.name} 使用恢復藥，${tgt.name} 恢復 125 HP！`, 1.4);
+    consumeHeroTurn(hero); battle.busyTimer = 0.5;
   }
-
   function doHealAll(hero) {
-    hero.mp -= 22; hero.defending = false; hero.limit = Math.min(100, hero.limit + 12);
-    SFX.heal();
+    hero.mp -= 22; hero.defending = false; hero.limit = Math.min(100, hero.limit + 12); SFX.heal();
     battle.heroes.forEach(h => {
       if (h.hp > 0) {
         const heal = 110 + Math.floor(Math.random()*14);
@@ -891,82 +985,63 @@
       }
     });
     flashAlpha = 0.25; flashColor = '#9dffcf';
-    showBanner(`${hero.name} 施放「✨ 群體治癒 Cure All」！`, 1.7);
-    consumeHeroTurn(hero);
-    battle.busyTimer = 0.6;
+    showBanner(`${hero.name} 施放「✨ 群體治癒」！`, 1.6);
+    consumeHeroTurn(hero); battle.busyTimer = 0.6;
   }
-
   function doFocusMp(hero) {
-    hero.defending = false;
-    hero.mp = Math.min(hero.maxMp, hero.mp + 35);
-    hero.limit = Math.min(100, hero.limit + 18);
-    SFX.ice();
-    spawnParticles(hero.x, hero.y - 26, 20, ['#6ef3ff','#ffffff','#a78bfa'], 55, 0.6, -30, 2);
+    hero.defending = false; hero.mp = Math.min(hero.maxMp, hero.mp + 35); hero.limit = Math.min(100, hero.limit + 18);
+    SFX.ice(); spawnParticles(hero.x, hero.y - 26, 20, ['#6ef3ff','#ffffff','#a78bfa'], 55, 0.6, -30, 2);
     spawnFloatText(hero.x, hero.y - 46, '+35 MP', '#6ef3ff', 1.1);
-    showBanner(`${hero.name} 集中魔導結晶，回復 35 MP！`, 1.4);
-    consumeHeroTurn(hero);
-    battle.busyTimer = 0.45;
+    showBanner(`${hero.name} 回復 35 MP！`, 1.3);
+    consumeHeroTurn(hero); battle.busyTimer = 0.45;
   }
 
   function doEnemyUlt(enemy) {
-    enemy.charging = false; enemy.chargeT = 0; enemy.atb = 0;
-    blizzardBoost = 1.8;
-    const aliveHeroes = battle.heroes.filter(h => h.hp > 0);
-    if (!aliveHeroes.length) return;
+    enemy.charging = false; enemy.chargeT = 0; enemy.atb = 0; blizzardBoost = 1.8;
+    const aliveH = battle.heroes.filter(h => h.hp > 0);
+    if (!aliveH.length) return;
     battle.busyTimer = 1.3;
-    showBanner(`❄ BOSS 大招！${enemy.name} 釋放《絕對零度・魔導暴雪》！！`, 2.4, true);
-    SFX.bossUlt();
-    flashAlpha = 0.72; flashColor = '#80f4ff'; screenShake = 15;
+    showBanner(`❄ BOSS 大招！《絕對零度・魔導暴雪》！！`, 2.4, true);
+    SFX.bossUlt(); flashAlpha = 0.72; flashColor = '#80f4ff'; screenShake = 15;
     battle.animAction = {
       actor: enemy, startX: enemy.homeX, startY: enemy.homeY, dashX: enemy.homeX + 34, dashY: enemy.homeY,
       t: 0, dur: 1.1, hitDone: false,
       onHit: () => {
-        aliveHeroes.forEach(h => {
+        aliveH.forEach(h => {
           let dmg = 112 + Math.floor(Math.random()*22);
           if (h.defending) dmg = Math.round(dmg * 0.4);
-          h.hp = Math.max(0, h.hp - dmg);
-          h.hurtT = 0.6;
-          h.limit = Math.min(100, h.limit + 32);
+          h.hp = Math.max(0, h.hp - dmg); h.hurtT = 0.6; h.limit = Math.min(100, h.limit + 32);
           spawnParticles(h.x, h.y - 22, 42, ['#6ef3ff','#ffffff','#7c4dff','#b3e5fc'], 125, 0.85, -20, 3);
-          spawnFloatText(h.x, h.y - 48, h.defending ? `${dmg} (GUARD)` : `${dmg}!!`, '#ff5268', 1.25);
+          spawnFloatText(h.x, h.y - 48, h.defending ? `${dmg} (盾)` : `${dmg}!!`, '#ff5268', 1.25);
         });
         setTimeout(() => { blizzardBoost = 0; }, 1200);
-        checkBattleEnd();
-        renderBattleUI();
+        checkBattleEnd(); renderBattleUI();
       }
     };
   }
 
   function doEnemyTurn(enemy) {
-    enemy.atb = 0;
-    enemy.turnCount++;
-    const aliveHeroes = battle.heroes.filter(h => h.hp > 0);
-    if (!aliveHeroes.length) return;
-    // Every 4th turn trigger telegraphed Boss Ultimate Charge!
+    enemy.atb = 0; enemy.turnCount++;
+    const aliveH = battle.heroes.filter(h => h.hp > 0);
+    if (!aliveH.length) return;
     if (enemy.turnCount % 4 === 0 && !enemy.charging) {
-      enemy.charging = true;
-      enemy.chargeT = 3.6;
-      blizzardBoost = 1.0;
-      SFX.charge();
-      showBanner(`⚠ ${enemy.name} 正在蓄力《絕對零度・魔導暴雪》！快用雷霆彈打斷或防禦！`, 2.6, true);
-      renderBattleUI();
-      return;
+      enemy.charging = true; enemy.chargeT = 3.6; blizzardBoost = 1.0; SFX.charge();
+      showBanner(`⚠ ${enemy.name} 蓄力大招！快用雷霆彈斷招或防禦！`, 2.4, true);
+      renderBattleUI(); return;
     }
     const isBreath = (enemy.turnCount % 2 === 0);
     battle.busyTimer = 0.92;
     if (isBreath) {
-      showBanner(`${enemy.name} 噴吐「❄ 魔導冰息」！全體攻擊！`, 1.7);
+      showBanner(`${enemy.name} 噴吐「❄ 魔導冰息」！全體攻擊！`, 1.6);
       battle.animAction = {
         actor: enemy, startX: enemy.homeX, startY: enemy.homeY, dashX: enemy.homeX + 24, dashY: enemy.homeY,
         t: 0, dur: 0.82, hitDone: false,
         onHit: () => {
           SFX.ice(); flashAlpha = 0.3; flashColor = '#8ceeff'; screenShake = 8;
-          aliveHeroes.forEach(h => {
+          aliveH.forEach(h => {
             let dmg = 52 + Math.floor(Math.random()*14);
             if (h.defending) dmg = Math.round(dmg * 0.4);
-            h.hp = Math.max(0, h.hp - dmg);
-            h.hurtT = 0.45;
-            h.limit = Math.min(100, h.limit + 18);
+            h.hp = Math.max(0, h.hp - dmg); h.hurtT = 0.45; h.limit = Math.min(100, h.limit + 18);
             spawnParticles(h.x, h.y - 24, 22, ['#6ef3ff','#ffffff','#7aa2f7'], 85, 0.55, 0, 2);
             spawnFloatText(h.x, h.y - 44, `${dmg}`, '#ff7582', 1.08);
           });
@@ -974,17 +1049,15 @@
         }
       };
     } else {
-      const target = aliveHeroes[Math.floor(Math.random()*aliveHeroes.length)];
-      showBanner(`${enemy.name} 對 ${target.name} 發動「🐾 寒牙撲擊」！`, 1.5);
+      const target = aliveH[Math.floor(Math.random()*aliveH.length)];
+      showBanner(`${enemy.name} 對 ${target.name}「🐾 寒牙撲擊」！`, 1.4);
       battle.animAction = {
         actor: enemy, startX: enemy.homeX, startY: enemy.homeY, dashX: target.x - 34, dashY: target.y,
         t: 0, dur: 0.8, hitDone: false,
         onHit: () => {
           let dmg = 64 + Math.floor(Math.random()*16);
           if (target.defending) dmg = Math.round(dmg * 0.4);
-          target.hp = Math.max(0, target.hp - dmg);
-          target.hurtT = 0.45;
-          target.limit = Math.min(100, target.limit + 22);
+          target.hp = Math.max(0, target.hp - dmg); target.hurtT = 0.45; target.limit = Math.min(100, target.limit + 22);
           SFX.hit(); screenShake = 7;
           spawnParticles(target.x, target.y - 22, 18, ['#ff6b78','#ffffff','#9ff5ff'], 80, 0.48, 0, 2);
           spawnFloatText(target.x, target.y - 44, `${dmg}`, '#ff7582', 1.12);
@@ -1000,18 +1073,15 @@
     const sub   = document.getElementById('result-sub');
     if (won) {
       SFX.victory();
-      title.textContent = '★ VICTORY! ★';
-      title.style.color = '#ffd966';
+      title.textContent = '★ VICTORY! ★'; title.style.color = '#ffd966';
       sub.textContent = `【${modeLabel}】成功擊退納爾謝雪夜的魔導冰狼！\n獲得 魔導結晶 ×3 · 經驗值 +240`;
       startDialogue(STORY_VICTORY, () => modal.classList.add('show'));
     } else {
-      title.textContent = 'DEFEATED...';
-      title.style.color = '#ff6b78';
+      title.textContent = 'DEFEATED...'; title.style.color = '#ff6b78';
       sub.textContent = `【${modeLabel}】隊伍力竭倒下了…善用弱點火魔法、打斷蓄力或翻滾無敵幀再戰！`;
-      setTimeout(() => modal.classList.add('show'), 550);
+      setTimeout(() => modal.classList.add('show'), 500);
     }
   }
-
   function checkBattleEnd() {
     if (!battle || battle.ended) return;
     const anyE = battle.enemies.some(e => e.hp > 0);
@@ -1030,14 +1100,8 @@
       const div = document.createElement('div');
       div.className = 'ff-box enemy-card' + (idx===battle.selectedEnemyIdx && e.hp>0?' targeted':'') + (e.charging?' charging':'') + (e.hp<=0?' dead':'');
       const pct = Math.round((e.hp / e.maxHp) * 100);
-      const status = e.charging ? ` <b style="color:#ff8095;">⚠蓄力 ${e.chargeT.toFixed(1)}s</b>` : (e.stunT>0 ? ' <b style="color:#fff176;">[暈眩]</b>' : (e.slowT>0 ? ' <b style="color:#6ef3ff;">[緩]</b>' : ''));
-      div.innerHTML = `
-        <div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:3px;">
-          <span>${idx===battle.selectedEnemyIdx && e.hp>0?'▶ ':''}${e.name}${status}</span>
-          <span>${e.hp}/${e.maxHp}</span>
-        </div>
-        <div class="bar-track"><div class="bar-fill hp-fill ${pct<30?'low':''}" style="width:${pct}%"></div></div>
-      `;
+      const st = e.charging ? ` <b style="color:#ff8095;">⚠${e.chargeT.toFixed(1)}s</b>` : (e.stunT>0 ? ' <b style="color:#fff176;">[暈]</b>' : (e.slowT>0 ? ' <b style="color:#6ef3ff;">[緩]</b>' : ''));
+      div.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:2px;"><span>${idx===battle.selectedEnemyIdx&&e.hp>0?'▶':''}${e.name}${st}</span><span>${e.hp}/${e.maxHp}</span></div><div class="bar-track"><div class="bar-fill hp-fill ${pct<30?'low':''}" style="width:${pct}%"></div></div>`;
       div.onclick = () => { if (e.hp > 0) { battle.selectedEnemyIdx = idx; renderBattleUI(); } };
       eh.appendChild(div);
     });
@@ -1045,16 +1109,14 @@
     const pp = document.getElementById('party-panel');
     pp.innerHTML = '';
     battle.heroes.forEach(h => {
-      const hpPct = Math.round((h.hp / h.maxHp) * 100);
-      const mpPct = Math.round((h.mp / h.maxMp) * 100);
-      const atbPct = Math.min(100, Math.round(h.atb));
-      const limPct = Math.min(100, Math.round(h.limit));
+      const hpPct = Math.round((h.hp/h.maxHp)*100), mpPct = Math.round((h.mp/h.maxMp)*100);
+      const atbPct = Math.min(100, Math.round(h.atb)), limPct = Math.min(100, Math.round(h.limit));
       const isAct = (battle.activeHero === h);
       const row = document.createElement('div');
       row.className = 'party-row' + (isAct?' ready':'') + (h.hp<=0?' dead':'');
       row.innerHTML = `
-        <div class="p-name">${isAct?'▶ ':''}${h.name}${h.defending?' 🛡':''}</div>
-        <div class="bar-wrap"><div class="bar-lbl"><span>HP</span><span>${h.hp}/${h.maxHp}</span></div><div class="bar-track"><div class="bar-fill hp-fill ${hpPct<30?'low':''}" style="width:${hpPct}%"></div></div></div>
+        <div class="p-name">${isAct?'▶':''}${h.name}${h.defending?'🛡':''}</div>
+        <div class="bar-wrap"><div class="bar-lbl"><span>HP</span><span>${h.hp}</span></div><div class="bar-track"><div class="bar-fill hp-fill ${hpPct<30?'low':''}" style="width:${hpPct}%"></div></div></div>
         <div class="bar-wrap"><div class="bar-lbl"><span>MP</span><span>${h.mp}</span></div><div class="bar-track"><div class="bar-fill mp-fill" style="width:${mpPct}%"></div></div></div>
         <div class="bar-wrap"><div class="bar-lbl"><span>ATB</span><span>${atbPct}%</span></div><div class="bar-track"><div class="bar-fill atb-fill ${atbPct>=100?'full':''}" style="width:${atbPct}%"></div></div></div>
         <div class="bar-wrap"><div class="bar-lbl"><span>氣力</span><span>${limPct}%</span></div><div class="bar-track"><div class="bar-fill lim-fill ${limPct>=100?'full':''}" style="width:${limPct}%"></div></div></div>
@@ -1066,55 +1128,38 @@
     const grid = document.getElementById('cmd-grid');
     grid.innerHTML = '';
     const ah = battle.activeHero;
-    if (!ah || battle.ended) {
-      actorLbl.textContent = battle.ended ? '戰鬥結束' : 'ATB 蓄力中…';
-      return;
-    }
+    if (!ah || battle.ended) { actorLbl.textContent = battle.ended ? '戰鬥結束' : 'ATB 蓄力中…'; return; }
     actorLbl.textContent = `▶ ${ah.name}（${ah.role}）`;
     ah.skills.forEach((sk, i) => {
       const b = document.createElement('button');
       const limitReady = sk.isLimit && ah.limit >= 100;
       b.className = 'cmd-btn' + (limitReady ? ' limit-ready' : '');
-      const noMp = sk.cost > ah.mp;
-      const noPot = sk.isPotion && ah.potions <= 0;
-      const noLim = sk.isLimit && ah.limit < 100;
-      b.disabled = noMp || noPot || noLim || battle.busyTimer > 0;
+      b.disabled = (sk.cost > ah.mp) || (sk.isPotion && ah.potions <= 0) || (sk.isLimit && ah.limit < 100) || battle.busyTimer > 0;
       const costText = sk.isPotion ? `剩${ah.potions}` : (sk.isLimit ? (limitReady ? 'READY!' : `${Math.round(ah.limit)}%`) : sk.desc);
-      b.innerHTML = `<span>${i+1}. ${sk.name}</span><span class="cmd-cost">${costText}</span>`;
-      b.onclick = () => {
-        ensureAudio();
-        if (battle.busyTimer > 0 || battle.activeHero !== ah) return;
-        sk.fn(ah, getAliveEnemy());
-      };
+      b.innerHTML = `<span>${i+1}.${sk.name}</span><span class="cmd-cost">${costText}</span>`;
+      b.onclick = () => { ensureAudio(); if (battle.busyTimer > 0 || battle.activeHero !== ah) return; sk.fn(ah, getAliveEnemy()); };
       grid.appendChild(b);
     });
   }
 
   // =========================================================================
-  // MODE B: REAL-TIME ACTION ARPG COMBAT (Tab Toggle! Combo + Dodge + Boss AoE!)
+  // MODE B: REAL-TIME ACTION ARPG COMBAT
   // =========================================================================
   let action = null;
 
   function startActionMode(nWolves) {
-    hideAllModeUI();
-    battle = null;
-    mode = 'action';
-    blizzardBoost = 0;
-    SFX.encounter();
-    flashAlpha = 0.6; flashColor = '#80f4ff';
+    battle = null; mode = 'action'; blizzardBoost = 0;
+    projectiles.length = 0; groundWarnings.length = 0;
+    document.getElementById('result-modal').classList.remove('show');
+    SFX.encounter(); flashAlpha = 0.6; flashColor = '#80f4ff';
 
     const kael = {
       x: 386, y: 240, facing: -1, frame: 2, animT: 0,
       hp: 300, maxHp: 300, limit: 40,
-      invulnT: 0, hurtT: 0,
-      dashT: 0, dashVx: 0, dashVy: 0, dodgeCd: 0,
-      slashCd: 0, slashAnimT: 0, comboStep: 0, comboResetT: 0,
-      steamCd: 0, mageCd: 0
+      invulnT: 0, hurtT: 0, dashT: 0, dashVx: 0, dashVy: 0, dodgeCd: 0,
+      slashCd: 0, slashAnimT: 0, comboStep: 0, comboResetT: 0, steamCd: 0, mageCd: 0
     };
-    const lina = {
-      x: 446, y: 256, facing: -1, frame: 2, animT: 0,
-      autoCastT: 2.8, healT: 7.5
-    };
+    const lina = { x: 446, y: 256, facing: -1, frame: 2, animT: 0, autoCastT: 2.8, healT: 7.5 };
     const enemies = nWolves === 1 ? [
       { id: 'aw1', name: '魔導冰狼 BOSS', x: 196, y: 244, facing: 1, frame: 0, animT: 0,
         hp: 760, maxHp: 760, hurtT: 0, stunT: 0, aiState: 'chase', aiT: 1.6, dashVx: 0, dashVy: 0, phase2: false }
@@ -1126,43 +1171,31 @@
     ];
 
     action = { kael, lina, enemies, comboHits: 0, comboDecayT: 0, slashArc: null, ended: false };
-
-    document.getElementById('mode-tag').textContent = '動作即時打擊 (ARPG)';
-    document.getElementById('btn-battle').textContent = '❄ 回廣場探索';
-    document.getElementById('btn-switch-combat').textContent = '⚔ 切換 ATB 回合 (Tab)';
-    document.getElementById('action-hud').classList.add('active');
-    document.getElementById('enemy-hud').classList.add('active');
-    document.getElementById('dpad').classList.remove('hidden');
-    showBanner('動作即時打擊啟動！WASD 走位｜J 三連斬｜K 閃避無敵｜U 蒸氣砲｜I 莉娜協擊｜L 必殺', 3.4);
+    document.getElementById('mode-tag').textContent = '動作打擊';
+    document.getElementById('btn-battle').textContent = '❄ 回廣場';
+    document.getElementById('btn-switch-combat').textContent = '⚔ ATB回合 (Tab)';
+    syncDeckVisibility();
+    showBanner('動作即時打擊！左手移動・右手連斬／閃避無敵／莉娜協擊／必殺！', 3.0);
     renderActionHUD();
   }
 
   function addCombo(n=1) {
     if (!action) return;
-    action.comboHits += n;
-    action.comboDecayT = 2.6;
+    action.comboHits += n; action.comboDecayT = 2.6;
     const cb = document.getElementById('combo-badge');
-    cb.textContent = `${action.comboHits} HIT!`;
-    cb.style.display = 'block';
+    cb.textContent = `${action.comboHits} HIT!`; cb.style.display = 'block';
   }
-
   function damageActionEnemy(e, dmg, knockX, knockY, color='#ffffff', tag='') {
     if (!e || e.hp <= 0) return;
-    e.hp = Math.max(0, e.hp - dmg);
-    e.hurtT = 0.25;
+    e.hp = Math.max(0, e.hp - dmg); e.hurtT = 0.25;
     const nx = e.x + knockX, ny = e.y + knockY;
     if (canWalk(nx, ny)) { e.x = nx; e.y = ny; }
     spawnFloatText(e.x, e.y - 38, tag ? `${dmg} ${tag}` : `${dmg}`, color, tag ? 1.2 : 1.05);
     addCombo(1);
     action.kael.limit = Math.min(100, action.kael.limit + 7);
     if (!e.phase2 && e.hp > 0 && (e.hp / e.maxHp) <= 0.55) {
-      e.phase2 = true;
-      e.aiState = 'ult_cast';
-      e.aiT = 1.4;
-      blizzardBoost = 1.4;
-      SFX.charge();
-      showBanner('⚠ BOSS 暴走！《絕對零度・魔導暴雪》地底冰陣預警—快用 K 閃避紅圈！', 2.6, true);
-      // Spawn 4 telegraphed ice eruption circles around player!
+      e.phase2 = true; e.aiState = 'ult_cast'; e.aiT = 1.4; blizzardBoost = 1.4; SFX.charge();
+      showBanner('⚠ BOSS 暴走！《絕對零度冰陣》紅圈預警—快按閃避躲開！', 2.6, true);
       for (let i = 0; i < 4; i++) {
         const ang = (i / 4) * Math.PI * 2 + Math.random()*0.6;
         const gx = i === 0 ? action.kael.x : Math.max(60, Math.min(560, action.kael.x + Math.cos(ang)*75));
@@ -1179,68 +1212,46 @@
     }
     checkActionEnd();
   }
-
   function damageActionHero(srcX, srcY, radius, dmg) {
     if (!action || action.ended) return;
     const k = action.kael;
-    const d = Math.hypot(k.x - srcX, (k.y - srcY) * 1.45);
-    if (d > radius) return;
+    if (Math.hypot(k.x - srcX, (k.y - srcY) * 1.45) > radius) return;
     if (k.invulnT > 0) {
-      // PERFECT DODGE!
-      SFX.perfect();
-      slowMoTimer = 0.45;
-      k.limit = Math.min(100, k.limit + 32);
+      SFX.perfect(); slowMoTimer = 0.45; k.limit = Math.min(100, k.limit + 32);
       spawnParticles(k.x, k.y - 24, 22, ['#6ef3ff','#ffd966','#ffffff'], 85, 0.5, 0, 2);
-      spawnFloatText(k.x, k.y - 52, 'PERFECT DODGE! +32氣', '#6ef3ff', 1.15);
+      spawnFloatText(k.x, k.y - 52, 'PERFECT DODGE!', '#6ef3ff', 1.12);
       return;
     }
-    k.hp = Math.max(0, k.hp - dmg);
-    k.hurtT = 0.45;
-    k.invulnT = 0.65;
-    k.limit = Math.min(100, k.limit + 16);
+    k.hp = Math.max(0, k.hp - dmg); k.hurtT = 0.45; k.invulnT = 0.65; k.limit = Math.min(100, k.limit + 16);
     SFX.hit(); screenShake = 8;
     spawnParticles(k.x, k.y - 22, 18, ['#ff6b78','#ffffff'], 75, 0.45, 0, 2);
     spawnFloatText(k.x, k.y - 44, `-${dmg}`, '#ff6b78', 1.15);
     checkActionEnd();
   }
-
   function actionSlash() {
     if (!action || action.ended) return;
     const k = action.kael;
     if (k.slashCd > 0) return;
     k.comboStep = (k.comboResetT > 0) ? ((k.comboStep % 3) + 1) : 1;
-    k.comboResetT = 0.75;
-    k.slashCd = k.comboStep === 3 ? 0.34 : 0.20;
-    k.slashAnimT = 0.16;
+    k.comboResetT = 0.75; k.slashCd = k.comboStep === 3 ? 0.34 : 0.20; k.slashAnimT = 0.16;
     const lunge = k.comboStep === 3 ? 16 : 8;
     if (canWalk(k.x + k.facing * lunge, k.y)) k.x += k.facing * lunge;
     SFX.slash();
-    const reachX = k.x + k.facing * 26;
-    const reachY = k.y - 16;
-    action.slashArc = {
-      x: reachX, y: reachY, facing: k.facing, step: k.comboStep, t: 0.16, maxT: 0.16
-    };
-    spawnParticles(reachX, reachY, k.comboStep === 3 ? 16 : 8,
-      k.comboStep === 3 ? ['#ffd966','#6ef3ff','#ffffff'] : ['#b3f3ff','#ffffff'], 75, 0.32, 0, 2);
-
+    const rx = k.x + k.facing * 26, ry = k.y - 16;
+    action.slashArc = { x: rx, y: ry, facing: k.facing, step: k.comboStep, t: 0.16, maxT: 0.16 };
+    spawnParticles(rx, ry, k.comboStep === 3 ? 16 : 8, k.comboStep===3?['#ffd966','#6ef3ff','#ffffff']:['#b3f3ff','#ffffff'], 75, 0.32, 0, 2);
     let hitAny = false;
     action.enemies.forEach(e => {
       if (e.hp <= 0) return;
       const dx = e.x - k.x, dy = e.y - k.y;
-      const inFront = (dx * k.facing > -14) && Math.abs(dx) < 56 && Math.abs(dy) < 34;
-      if (inFront) {
+      if ((dx * k.facing > -14) && Math.abs(dx) < 58 && Math.abs(dy) < 36) {
         hitAny = true;
         const dmg = (k.comboStep === 3 ? 64 : 34) + Math.floor(Math.random()*12);
-        damageActionEnemy(e, dmg, k.facing * (k.comboStep === 3 ? 16 : 6), 0,
-          k.comboStep === 3 ? '#ffd966' : '#ffffff', k.comboStep === 3 ? 'FINISHER!' : '');
+        damageActionEnemy(e, dmg, k.facing*(k.comboStep===3?16:6), 0, k.comboStep===3?'#ffd966':'#ffffff', k.comboStep===3?'FINISHER!':'');
       }
     });
-    if (hitAny) {
-      hitstop = k.comboStep === 3 ? 0.065 : 0.038;
-      screenShake = k.comboStep === 3 ? 7 : 3.5;
-    }
+    if (hitAny) { hitstop = k.comboStep === 3 ? 0.065 : 0.038; screenShake = k.comboStep === 3 ? 7 : 3.5; }
   }
-
   function actionDodge() {
     if (!action || action.ended) return;
     const k = action.kael;
@@ -1252,55 +1263,37 @@
     if (keys['d'] || keys['arrowright'] || dpadState.right) dx += 1;
     if (dx === 0 && dy === 0) dx = k.facing;
     const len = Math.hypot(dx, dy) || 1;
-    k.dashVx = (dx / len) * 240;
-    k.dashVy = (dy / len) * 180;
-    k.dashT = 0.22;
-    k.invulnT = 0.36;
-    k.dodgeCd = 0.85;
-    SFX.dodge();
-    spawnParticles(k.x, k.y - 14, 12, ['#6ef3ff','#ffffff'], 60, 0.35, 0, 2);
+    k.dashVx = (dx/len)*240; k.dashVy = (dy/len)*180; k.dashT = 0.22; k.invulnT = 0.36; k.dodgeCd = 0.85;
+    SFX.dodge(); spawnParticles(k.x, k.y - 14, 12, ['#6ef3ff','#ffffff'], 60, 0.35, 0, 2);
   }
-
   function actionSteamBlast() {
     if (!action || action.ended) return;
     const k = action.kael;
     if (k.steamCd > 0) return;
-    k.steamCd = 3.2;
-    SFX.steam(); screenShake = 6;
-    projectiles.push({
-      owner: 'hero', kind: 'steam', x: k.x + k.facing*18, y: k.y - 18,
-      vx: k.facing * 240, vy: 0, r: 16, dmg: 92, life: 1.1, pierce: true, hitIds: new Set()
-    });
+    k.steamCd = 3.2; SFX.steam(); screenShake = 6;
+    projectiles.push({ owner:'hero', kind:'steam', x:k.x + k.facing*18, y:k.y - 18, vx:k.facing*240, vy:0, r:16, dmg:92, life:1.1, pierce:true, hitIds:new Set() });
     spawnParticles(k.x + k.facing*16, k.y - 18, 18, ['#f2c97d','#fff6dc','#ff9f43'], 75, 0.45, 0, 2);
   }
-
   function actionMageAssist() {
     if (!action || action.ended) return;
     const k = action.kael;
     if (k.mageCd > 0) return;
     const tgt = action.enemies.find(e => e.hp > 0);
     if (!tgt) return;
-    k.mageCd = 4.2;
-    SFX.fire();
-    showBanner('🔥 莉娜協同支援：爆炎 Fira 弱點轟炸！', 1.5);
+    k.mageCd = 4.2; SFX.fire();
+    showBanner('🔥 莉娜協擊：爆炎 Fira 弱點轟炸！', 1.5);
     const l = action.lina;
     const ang = Math.atan2((tgt.y - 18) - (l.y - 24), tgt.x - l.x);
-    projectiles.push({
-      owner: 'hero', kind: 'fira', x: l.x, y: l.y - 24,
-      vx: Math.cos(ang)*230, vy: Math.sin(ang)*230, r: 18, dmg: 138, life: 1.6, pierce: false, hitIds: new Set()
-    });
+    projectiles.push({ owner:'hero', kind:'fira', x:l.x, y:l.y - 24, vx:Math.cos(ang)*230, vy:Math.sin(ang)*230, r:18, dmg:138, life:1.6, pierce:false, hitIds:new Set() });
     spawnParticles(l.x, l.y - 24, 16, ['#ff7043','#ffe082','#ffffff'], 65, 0.45, 0, 2);
   }
-
   function actionLimitBreak() {
     if (!action || action.ended) return;
     const k = action.kael;
     if (k.limit < 100) return;
-    k.limit = 0;
-    k.invulnT = 1.2;
-    SFX.limit();
+    k.limit = 0; k.invulnT = 1.2; SFX.limit();
     flashAlpha = 0.72; flashColor = '#ffe082'; screenShake = 14; hitstop = 0.08;
-    showBanner('💥 LIMIT BREAK！凱爾 × 莉娜 合體「魔導幻影十字斬」！！', 2.4, true);
+    showBanner('💥 LIMIT BREAK！凱爾 × 莉娜 合體必殺！！', 2.2, true);
     action.enemies.forEach(e => {
       if (e.hp <= 0) return;
       e.stunT = 2.6;
@@ -1310,7 +1303,6 @@
     k.hp = Math.min(k.maxHp, k.hp + 60);
     spawnFloatText(k.x, k.y - 50, '+60 HP', '#69f0ae', 1.1);
   }
-
   function checkActionEnd() {
     if (!action || action.ended) return;
     const anyE = action.enemies.some(e => e.hp > 0);
@@ -1319,22 +1311,13 @@
       setTimeout(() => showResultModal(!anyE, '動作即時打擊模式'), 450);
     }
   }
-
   function renderActionHUD() {
     if (!action) return;
     const k = action.kael;
-    const hpPct = Math.round((k.hp / k.maxHp)*100);
-    const limPct = Math.min(100, Math.round(k.limit));
+    const hpPct = Math.round((k.hp/k.maxHp)*100), limPct = Math.min(100, Math.round(k.limit));
     document.getElementById('act-stats').innerHTML = `
-      <div style="font-weight:900;color:var(--ff-gold);margin-bottom:4px;">凱爾（即時操控）＋ 莉娜（自動協防）</div>
-      <div class="bar-wrap" style="margin-bottom:4px;">
-        <div class="bar-lbl"><span>HP</span><span>${k.hp}/${k.maxHp}</span></div>
-        <div class="bar-track"><div class="bar-fill hp-fill ${hpPct<30?'low':''}" style="width:${hpPct}%"></div></div>
-      </div>
-      <div class="bar-wrap">
-        <div class="bar-lbl"><span>LIMIT 必殺氣力</span><span>${limPct}%</span></div>
-        <div class="bar-track"><div class="bar-fill lim-fill ${limPct>=100?'full':''}" style="width:${limPct}%"></div></div>
-      </div>
+      <div class="bar-wrap"><div class="bar-lbl"><span style="color:var(--ff-gold);font-weight:800;">凱爾 HP</span><span>${k.hp}/${k.maxHp}</span></div><div class="bar-track"><div class="bar-fill hp-fill ${hpPct<30?'low':''}" style="width:${hpPct}%"></div></div></div>
+      <div class="bar-wrap"><div class="bar-lbl"><span style="color:#ff9ae2;font-weight:800;">必殺氣力</span><span>${limPct}%</span></div><div class="bar-track"><div class="bar-fill lim-fill ${limPct>=100?'full':''}" style="width:${limPct}%"></div></div></div>
     `;
     document.getElementById('cd-dodge').textContent = k.dodgeCd > 0 ? k.dodgeCd.toFixed(1)+'s' : '就緒';
     document.getElementById('cd-steam').textContent = k.steamCd > 0 ? k.steamCd.toFixed(1)+'s' : '就緒';
@@ -1342,71 +1325,64 @@
     document.getElementById('cd-limit').textContent = limPct >= 100 ? 'READY!' : `${limPct}%`;
     document.getElementById('act-limit').classList.toggle('ready-limit', limPct >= 100);
 
-    // Enemy HP bars in top-left
     const eh = document.getElementById('enemy-hud');
     eh.innerHTML = '';
     action.enemies.forEach(e => {
       const div = document.createElement('div');
       div.className = 'ff-box enemy-card' + (e.aiState==='ult_cast'?' charging':'') + (e.hp<=0?' dead':'');
-      const pct = Math.round((e.hp / e.maxHp)*100);
-      div.innerHTML = `
-        <div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:3px;">
-          <span>${e.name}${e.stunT>0?' [暈]':''}</span><span>${e.hp}/${e.maxHp}</span>
-        </div>
-        <div class="bar-track"><div class="bar-fill hp-fill ${pct<30?'low':''}" style="width:${pct}%"></div></div>
-      `;
+      const pct = Math.round((e.hp/e.maxHp)*100);
+      div.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:2px;"><span>${e.name}${e.stunT>0?' [暈]':''}</span><span>${e.hp}/${e.maxHp}</span></div><div class="bar-track"><div class="bar-fill hp-fill ${pct<30?'low':''}" style="width:${pct}%"></div></div>`;
       eh.appendChild(div);
     });
   }
 
-  // Action button clicks
+  // Bind Buttons
   document.getElementById('act-slash').onclick = () => { ensureAudio(); actionSlash(); };
   document.getElementById('act-dodge').onclick = () => { ensureAudio(); actionDodge(); };
   document.getElementById('act-steam').onclick = () => { ensureAudio(); actionSteamBlast(); };
   document.getElementById('act-mage').onclick  = () => { ensureAudio(); actionMageAssist(); };
   document.getElementById('act-limit').onclick = () => { ensureAudio(); actionLimitBreak(); };
+  document.getElementById('exp-go-atb').onclick = () => { ensureAudio(); triggerEncounter(); };
+  document.getElementById('exp-go-act').onclick = () => { ensureAudio(); startActionMode(wolfCountSetting); };
 
-  // Top & modal controls
   document.getElementById('btn-switch-combat').onclick = () => {
     ensureAudio();
+    if (dialogueActive) closeDialogue();
     if (mode === 'action') switchToBattleFromAnywhere();
     else startActionMode(wolfCountSetting);
   };
   document.getElementById('btn-battle').onclick = () => {
     ensureAudio();
+    if (dialogueActive) closeDialogue();
     if (mode === 'explore') triggerEncounter();
     else returnToExplore();
   };
   document.getElementById('btn-wolf-count').onclick = () => {
     wolfCountSetting = wolfCountSetting === 1 ? 2 : 1;
-    document.getElementById('btn-wolf-count').textContent = `🐺 敵數: ${wolfCountSetting}`;
+    document.getElementById('btn-wolf-count').textContent = `🐺 ${wolfCountSetting}隻`;
     if (mode === 'battle') initBattle(wolfCountSetting);
     if (mode === 'action') startActionMode(wolfCountSetting);
   };
   document.getElementById('btn-story').onclick = () => { ensureAudio(); startDialogue(STORY_INTRO); };
   document.getElementById('btn-mute').onclick = () => {
-    muted = !muted;
-    document.getElementById('btn-mute').textContent = muted ? '🔇 靜音' : '🔊 音效';
+    muted = !muted; document.getElementById('btn-mute').textContent = muted ? '🔇' : '🔊';
   };
   document.getElementById('btn-rematch').onclick = () => initBattle(wolfCountSetting);
   document.getElementById('btn-rematch-action').onclick = () => startActionMode(wolfCountSetting);
   document.getElementById('btn-double').onclick = () => {
-    wolfCountSetting = 2;
-    document.getElementById('btn-wolf-count').textContent = '🐺 敵數: 2';
+    wolfCountSetting = 2; document.getElementById('btn-wolf-count').textContent = '🐺 2隻';
     if (mode === 'action') startActionMode(2); else initBattle(2);
   };
   document.getElementById('btn-back-explore').onclick = () => returnToExplore();
 
   // --- Master Update Loop ---
-  let lastT = 0;
-  let uiTick = 0;
+  let lastT = 0, uiTick = 0;
   function update(rawDt) {
     if (dialogueActive) {
       dlgTimer += rawDt;
       const item = dialogueQueue[dlgIdx];
       if (item && dlgChar < item.text.length && dlgTimer > 0.032) {
-        dlgTimer = 0;
-        dlgChar++;
+        dlgTimer = 0; dlgChar++;
         document.getElementById('dlg-text').textContent = item.text.slice(0, dlgChar);
         if (dlgChar % 2 === 0) SFX.type();
       }
@@ -1416,36 +1392,26 @@
     if (hitstop > 0) { hitstop = Math.max(0, hitstop - rawDt); return; }
     let dt = rawDt;
     if (slowMoTimer > 0) { slowMoTimer = Math.max(0, slowMoTimer - rawDt); dt *= 0.35; }
-
     timeSec += dt;
     if (screenShake > 0) screenShake = Math.max(0, screenShake - rawDt * 28);
     if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - rawDt * 2.2);
-    if (bannerTimer > 0) {
-      bannerTimer -= rawDt;
-      if (bannerTimer <= 0) document.getElementById('battle-banner').classList.remove('show');
-    }
+    if (bannerTimer > 0) { bannerTimer -= rawDt; if (bannerTimer <= 0) document.getElementById('battle-banner').classList.remove('show'); }
 
-    // Snowfall (speeds up dramatically during Boss blizzard!)
     const snowMult = 1 + blizzardBoost * 2.4;
     for (const s of snow) {
       s.x += s.vx * snowMult * dt; s.y += s.vy * snowMult * dt;
-      if (s.x < 0) s.x += 640;
-      if (s.y > 360) { s.y -= 360; s.x = Math.random() * 640; }
+      if (s.x < 0) s.x += 640; if (s.y > 360) { s.y -= 360; s.x = Math.random() * 640; }
     }
-
-    // Particles, afterimages, float texts
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.life -= dt;
       if (p.life <= 0) { particles.splice(i, 1); continue; }
       p.vy += p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt;
     }
     for (let i = afterimages.length - 1; i >= 0; i--) {
-      afterimages[i].life -= rawDt;
-      if (afterimages[i].life <= 0) afterimages.splice(i, 1);
+      afterimages[i].life -= rawDt; if (afterimages[i].life <= 0) afterimages.splice(i, 1);
     }
     for (let i = floatTexts.length - 1; i >= 0; i--) {
-      floatTexts[i].life -= rawDt; floatTexts[i].y -= 18 * rawDt;
-      if (floatTexts[i].life <= 0) floatTexts.splice(i, 1);
+      floatTexts[i].life -= rawDt; floatTexts[i].y -= 18 * rawDt; if (floatTexts[i].life <= 0) floatTexts.splice(i, 1);
     }
 
     if (mode === 'explore') {
@@ -1467,8 +1433,7 @@
         const nx = player.x + dx * 78 * dt, ny = player.y + dy * 78 * dt * 0.72;
         if (canWalk(nx, player.y)) player.x = nx;
         if (canWalk(player.x, ny)) player.y = ny;
-        player.animT += dt;
-        if (player.animT > 0.11) { player.animT = 0; player.frame = (player.frame + 1) % 8; }
+        player.animT += dt; if (player.animT > 0.11) { player.animT = 0; player.frame = (player.frame + 1) % 8; }
         const last = trail[0];
         if (Math.hypot(player.x - last.x, player.y - last.y) > 2.2) {
           trail.unshift({ x: player.x, y: player.y, facing: player.facing });
@@ -1479,11 +1444,9 @@
       const fTgt = trail[trail.length - 1];
       const fdx = fTgt.x - follower.x, fdy = fTgt.y - follower.y;
       if (Math.hypot(fdx, fdy) > 3.5) {
-        follower.x += fdx * Math.min(1, dt * 6.5);
-        follower.y += fdy * Math.min(1, dt * 6.5);
+        follower.x += fdx * Math.min(1, dt * 6.5); follower.y += fdy * Math.min(1, dt * 6.5);
         if (Math.abs(fdx) > 0.4) follower.facing = fdx > 0 ? 1 : -1;
-        follower.animT += dt;
-        if (follower.animT > 0.11) { follower.animT = 0; follower.frame = (follower.frame + 1) % 8; }
+        follower.animT += dt; if (follower.animT > 0.11) { follower.animT = 0; follower.frame = (follower.frame + 1) % 8; }
       } else follower.frame = 2;
 
       roamWolf.patrolT += dt;
@@ -1491,8 +1454,7 @@
       roamWolf.x = roamWolf.homeX + Math.sin(roamWolf.patrolT * 0.85) * 32;
       roamWolf.y = roamWolf.homeY + Math.cos(roamWolf.patrolT * 0.85) * 14;
       roamWolf.facing = (roamWolf.x - prevWx) >= 0 ? 1 : -1;
-      roamWolf.animT += dt;
-      if (roamWolf.animT > 0.12) { roamWolf.animT = 0; roamWolf.frame = (roamWolf.frame + 1) % 8; }
+      roamWolf.animT += dt; if (roamWolf.animT > 0.12) { roamWolf.animT = 0; roamWolf.frame = (roamWolf.frame + 1) % 8; }
       const distW = Math.hypot(player.x - roamWolf.x, (player.y - roamWolf.y)*1.4);
       roamWolf.alert = distW < 78;
       if (distW < 34) triggerEncounter();
@@ -1508,8 +1470,7 @@
         if (e.slowT > 0) e.slowT = Math.max(0, e.slowT - dt);
         if (e.stunT > 0) e.stunT = Math.max(0, e.stunT - dt);
         if (e.hp > 0 && e.stunT <= 0) {
-          e.animT += dt;
-          if (e.animT > (e.charging ? 0.08 : 0.16)) { e.animT = 0; e.frame = (e.frame + 1) % 8; }
+          e.animT += dt; if (e.animT > (e.charging ? 0.08 : 0.16)) { e.animT = 0; e.frame = (e.frame + 1) % 8; }
         }
         if (e.charging && e.hp > 0 && !battle.ended && !battle.animAction) {
           e.chargeT -= dt;
@@ -1518,21 +1479,10 @@
         }
       }
       if (battle.animAction) {
-        const a = battle.animAction; a.t += dt;
-        const p = Math.min(1, a.t / a.dur);
-        if (p < 0.35) {
-          const k = p / 0.35;
-          a.actor.x = a.startX + (a.dashX - a.startX)*k;
-          a.actor.y = a.startY + (a.dashY - a.startY)*k;
-          a.actor.frame = Math.floor(p * 24) % 8;
-        } else if (p < 0.62) {
-          a.actor.x = a.dashX; a.actor.y = a.dashY;
-          if (!a.hitDone) { a.hitDone = true; a.onHit(); }
-        } else {
-          const k = (p - 0.62) / 0.38;
-          a.actor.x = a.dashX + (a.startX - a.dashX)*k;
-          a.actor.y = a.dashY + (a.startY - a.dashY)*k;
-        }
+        const a = battle.animAction; a.t += dt; const p = Math.min(1, a.t / a.dur);
+        if (p < 0.35) { const k = p/0.35; a.actor.x = a.startX+(a.dashX-a.startX)*k; a.actor.y = a.startY+(a.dashY-a.startY)*k; a.actor.frame = Math.floor(p*24)%8; }
+        else if (p < 0.62) { a.actor.x = a.dashX; a.actor.y = a.dashY; if (!a.hitDone) { a.hitDone = true; a.onHit(); } }
+        else { const k = (p-0.62)/0.38; a.actor.x = a.dashX+(a.startX-a.dashX)*k; a.actor.y = a.dashY+(a.startY-a.dashY)*k; }
         if (p >= 1) { a.actor.x = a.startX; a.actor.y = a.startY; battle.animAction = null; }
       }
       if (battle.busyTimer > 0) battle.busyTimer = Math.max(0, battle.busyTimer - dt);
@@ -1554,8 +1504,7 @@
           if (e.atb >= 100 && battle.busyTimer <= 0 && !battle.animAction) { doEnemyTurn(e); break; }
         }
       }
-      uiTick += rawDt;
-      if (uiTick > 0.08) { uiTick = 0; renderBattleUI(); }
+      uiTick += rawDt; if (uiTick > 0.08) { uiTick = 0; renderBattleUI(); }
     }
 
     if (mode === 'action' && action && !action.ended) {
@@ -1574,13 +1523,11 @@
       }
       if (action.slashArc) { action.slashArc.t -= dt; if (action.slashArc.t <= 0) action.slashArc = null; }
 
-      // Kael Movement or Dash Dodge
       if (k.dashT > 0) {
         k.dashT -= dt;
-        const nx = k.x + k.dashVx * dt, ny = k.y + k.dashVy * dt;
-        if (canWalk(nx, k.y)) k.x = nx;
-        if (canWalk(k.x, ny)) k.y = ny;
-        afterimages.push({ sprite: 'traveler', frame: k.frame, x: k.x, y: k.y, facing: k.facing, life: 0.22, maxLife: 0.22 });
+        const nx = k.x + k.dashVx*dt, ny = k.y + k.dashVy*dt;
+        if (canWalk(nx, k.y)) k.x = nx; if (canWalk(k.x, ny)) k.y = ny;
+        afterimages.push({ sprite:'traveler', frame:k.frame, x:k.x, y:k.y, facing:k.facing, life:0.22, maxLife:0.22 });
       } else {
         let dx = 0, dy = 0;
         if (keys['w'] || keys['arrowup']    || dpadState.up)    dy -= 1;
@@ -1590,16 +1537,12 @@
         if (dx !== 0 || dy !== 0) {
           const len = Math.hypot(dx, dy); dx /= len; dy /= len;
           if (Math.abs(dx) > 0.08) k.facing = dx > 0 ? 1 : -1;
-          const spd = 104;
-          const nx = k.x + dx * spd * dt, ny = k.y + dy * spd * dt * 0.74;
-          if (canWalk(nx, k.y)) k.x = nx;
-          if (canWalk(k.x, ny)) k.y = ny;
-          k.animT += dt;
-          if (k.animT > 0.09) { k.animT = 0; k.frame = (k.frame + 1) % 8; }
+          const nx = k.x + dx*104*dt, ny = k.y + dy*104*dt*0.74;
+          if (canWalk(nx, k.y)) k.x = nx; if (canWalk(k.x, ny)) k.y = ny;
+          k.animT += dt; if (k.animT > 0.09) { k.animT = 0; k.frame = (k.frame + 1) % 8; }
         } else k.frame = 2;
       }
 
-      // Lina Companion AI (orbits safely near Kael, casts Fireball & heals when HP low!)
       const l = action.lina;
       const desiredX = Math.max(52, Math.min(585, k.x + 56 * (k.x > 320 ? -1 : 1)));
       const desiredY = Math.max(168, Math.min(328, k.y + 18));
@@ -1613,61 +1556,47 @@
       if (l.autoCastT <= 0) {
         const tgt = action.enemies.find(e => e.hp > 0);
         if (tgt) {
-          l.autoCastT = 3.6;
-          l.facing = tgt.x >= l.x ? 1 : -1;
+          l.autoCastT = 3.6; l.facing = tgt.x >= l.x ? 1 : -1;
           const ang = Math.atan2((tgt.y-18)-(l.y-22), tgt.x-l.x);
           projectiles.push({ owner:'hero', kind:'spark', x:l.x, y:l.y-22, vx:Math.cos(ang)*190, vy:Math.sin(ang)*190, r:11, dmg:36, life:1.5, pierce:false, hitIds:new Set() });
         }
       }
       l.healT -= dt;
       if (l.healT <= 0 && k.hp < k.maxHp * 0.65) {
-        l.healT = 9.0;
-        k.hp = Math.min(k.maxHp, k.hp + 70);
-        SFX.heal();
+        l.healT = 9.0; k.hp = Math.min(k.maxHp, k.hp + 70); SFX.heal();
         spawnParticles(k.x, k.y - 24, 18, ['#69f0ae','#ffe680'], 55, 0.6, -30, 2);
-        spawnFloatText(k.x, k.y - 46, '莉娜治療 +70', '#69f0ae', 1.0);
+        spawnFloatText(k.x, k.y - 46, '莉娜 +70', '#69f0ae', 1.0);
       }
 
-      // Boss Wolf Real-Time Action AI
       for (const e of action.enemies) {
         if (e.hp <= 0) continue;
         if (e.hurtT > 0) e.hurtT = Math.max(0, e.hurtT - dt);
         if (e.stunT > 0) { e.stunT = Math.max(0, e.stunT - dt); continue; }
         e.aiT -= dt;
-        const dx = k.x - e.x, dy = k.y - e.y;
-        const dist = Math.hypot(dx, dy) || 1;
+        const dx = k.x - e.x, dy = k.y - e.y, dist = Math.hypot(dx, dy) || 1;
         if (e.aiState === 'chase') {
           e.facing = dx >= 0 ? 1 : -1;
           const spd = e.phase2 ? 64 : 52;
           const nx = e.x + (dx/dist)*spd*dt, ny = e.y + (dy/dist)*spd*dt*0.75;
-          if (canWalk(nx, e.y)) e.x = nx;
-          if (canWalk(e.x, ny)) e.y = ny;
+          if (canWalk(nx, e.y)) e.x = nx; if (canWalk(e.x, ny)) e.y = ny;
           e.animT += dt; if (e.animT > 0.11) { e.animT = 0; e.frame = (e.frame + 1) % 8; }
           if (e.aiT <= 0) {
             if (dist < 135 && Math.random() < 0.6) {
-              // Telegraph lunge dash!
-              e.aiState = 'windup'; e.aiT = 0.65;
-              e.dashVx = (dx/dist) * 235; e.dashVy = (dy/dist) * 185;
-              SFX.charge();
-              groundWarnings.push({ x: k.x, y: k.y, r: 24, t: 0, maxT: 0.65, kind: 'lunge', onBoom: () => {} });
+              e.aiState = 'windup'; e.aiT = 0.65; e.dashVx = (dx/dist)*235; e.dashVy = (dy/dist)*185; SFX.charge();
+              groundWarnings.push({ x:k.x, y:k.y, r:24, t:0, maxT:0.65, kind:'lunge', onBoom:()=>{} });
             } else {
-              // Shoot 3-way ice crystal fan!
-              e.aiT = e.phase2 ? 1.8 : 2.5;
-              SFX.ice();
+              e.aiT = e.phase2 ? 1.8 : 2.5; SFX.ice();
               const baseAng = Math.atan2((k.y-16)-(e.y-16), k.x-e.x);
-              [-0.28, 0, 0.28].forEach(off => {
-                projectiles.push({ owner:'enemy', kind:'ice_shard', x:e.x, y:e.y-16,
-                  vx:Math.cos(baseAng+off)*155, vy:Math.sin(baseAng+off)*155, r:10, dmg:38, life:2.1, pierce:false, hitIds:new Set() });
-              });
+              [-0.28, 0, 0.28].forEach(off => projectiles.push({ owner:'enemy', kind:'ice_shard', x:e.x, y:e.y-16,
+                vx:Math.cos(baseAng+off)*155, vy:Math.sin(baseAng+off)*155, r:10, dmg:38, life:2.1, pierce:false, hitIds:new Set() }));
             }
           }
         } else if (e.aiState === 'windup') {
           if (Math.random() < 0.4) spawnParticles(e.x, e.y - 18, 1, ['#ff6b78','#6ef3ff'], 30, 0.25, 0, 2);
           if (e.aiT <= 0) { e.aiState = 'dash'; e.aiT = 0.36; SFX.slash(); }
         } else if (e.aiState === 'dash') {
-          const nx = e.x + e.dashVx * dt, ny = e.y + e.dashVy * dt;
-          if (canWalk(nx, e.y)) e.x = nx;
-          if (canWalk(e.x, ny)) e.y = ny;
+          const nx = e.x + e.dashVx*dt, ny = e.y + e.dashVy*dt;
+          if (canWalk(nx, e.y)) e.x = nx; if (canWalk(e.x, ny)) e.y = ny;
           e.frame = Math.floor(timeSec * 22) % 8;
           afterimages.push({ sprite:'wolf', frame:e.frame, x:e.x, y:e.y, facing:e.facing, life:0.18, maxLife:0.18, isWolf:true });
           damageActionHero(e.x, e.y, 26, 48);
@@ -1677,20 +1606,12 @@
         }
       }
 
-      // Ground Warnings (Ice Ult & Lunge indicators)
       for (let i = groundWarnings.length - 1; i >= 0; i--) {
-        const g = groundWarnings[i];
-        g.t += dt;
-        if (g.t >= g.maxT) {
-          groundWarnings.splice(i, 1);
-          if (g.onBoom) g.onBoom();
-        }
+        const g = groundWarnings[i]; g.t += dt;
+        if (g.t >= g.maxT) { groundWarnings.splice(i, 1); if (g.onBoom) g.onBoom(); }
       }
-
-      // Projectiles
       for (let i = projectiles.length - 1; i >= 0; i--) {
-        const pr = projectiles[i];
-        pr.life -= dt; pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+        const pr = projectiles[i]; pr.life -= dt; pr.x += pr.vx*dt; pr.y += pr.vy*dt;
         if (pr.life <= 0 || pr.x < 0 || pr.x > 640 || pr.y < 0 || pr.y > 360) { projectiles.splice(i, 1); continue; }
         if (pr.owner === 'hero') {
           for (const e of action.enemies) {
@@ -1698,8 +1619,7 @@
             if (Math.hypot(e.x - pr.x, (e.y - 16) - pr.y) < pr.r + 16) {
               pr.hitIds.add(e.id);
               const isFire = pr.kind === 'fira';
-              spawnParticles(pr.x, pr.y, isFire ? 28 : 16,
-                isFire ? ['#ff5722','#ffab40','#fff59d'] : ['#f2c97d','#6ef3ff','#ffffff'], 95, 0.5, 0, isFire?3:2);
+              spawnParticles(pr.x, pr.y, isFire?28:16, isFire?['#ff5722','#ffab40','#fff59d']:['#f2c97d','#6ef3ff','#ffffff'], 95, 0.5, 0, isFire?3:2);
               damageActionEnemy(e, pr.dmg, Math.sign(pr.vx)*10, 0, isFire?'#ffd966':'#8ef6ff', isFire?'WEAK!':'');
               hitstop = isFire ? 0.05 : 0.025;
               if (!pr.pierce) { projectiles.splice(i, 1); break; }
@@ -1707,21 +1627,16 @@
           }
         } else {
           if (Math.hypot(k.x - pr.x, (k.y - 20) - pr.y) < pr.r + 12) {
-            damageActionHero(pr.x, pr.y, 40, pr.dmg);
-            projectiles.splice(i, 1);
+            damageActionHero(pr.x, pr.y, 40, pr.dmg); projectiles.splice(i, 1);
           }
         }
       }
-
-      uiTick += rawDt;
-      if (uiTick > 0.08) { uiTick = 0; renderActionHUD(); }
+      uiTick += rawDt; if (uiTick > 0.08) { uiTick = 0; renderActionHUD(); }
     }
   }
 
-  // --- Drawing Helpers ---
   function drawSprite(imgKey, frameIdx, footX, footY, facing, hurtT=0, dead=false, isWolf=false, selected=false, alpha=1, tintCyan=false) {
-    const im = imgs[imgKey];
-    if (!im) return;
+    const im = imgs[imgKey]; if (!im) return;
     const x = Math.round(footX), y = Math.round(footY);
     ctx.save();
     if (alpha >= 0.99) {
@@ -1741,7 +1656,6 @@
     ctx.drawImage(im, frameIdx * 64, 0, 64, 64, -32, isWolf ? -54 : -60, 64, 64);
     ctx.restore();
   }
-
   function drawGlow(x, y, r, rgba) {
     const g = ctx.createRadialGradient(x, y, 1, x, y, r);
     g.addColorStop(0, rgba); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1759,7 +1673,6 @@
     drawGlow(283, 102, 22 + p*3, `rgba(110, 245, 255, ${0.15 + p*0.05})`);
     drawGlow(387, 152, 22 + p*3, `rgba(110, 245, 255, ${0.15 + p*0.05})`);
 
-    // Ground AoE warnings (Action Mode)
     for (const g of groundWarnings) {
       const ratio = Math.min(1, g.t / g.maxT);
       ctx.save();
@@ -1770,11 +1683,7 @@
       ctx.beginPath(); ctx.ellipse(g.x, g.y, g.r*ratio, g.r*0.52*ratio, 0, 0, Math.PI*2); ctx.strokeStyle='#ffe082'; ctx.stroke();
       ctx.restore();
     }
-
-    // Afterimages
-    for (const ai of afterimages) {
-      drawSprite(ai.sprite, ai.frame, ai.x, ai.y, ai.facing, 0, false, !!ai.isWolf, false, (ai.life/ai.maxLife)*0.45, true);
-    }
+    for (const ai of afterimages) drawSprite(ai.sprite, ai.frame, ai.x, ai.y, ai.facing, 0, false, !!ai.isWolf, false, (ai.life/ai.maxLife)*0.45, true);
 
     const renderables = [];
     if (mode === 'explore' || mode === 'transition') {
@@ -1789,90 +1698,55 @@
       }});
     } else if (mode === 'battle' && battle) {
       ctx.fillStyle = 'rgba(8, 12, 28, 0.22)'; ctx.fillRect(0, 0, 640, 360);
-      battle.enemies.forEach((e, idx) => {
-        renderables.push({ y: e.y, fn: () => {
-          if (e.charging && e.hp > 0) drawGlow(e.x, e.y - 20, 42 + Math.sin(timeSec*18)*6, 'rgba(130, 90, 255, 0.45)');
-          drawSprite(e.sprite, e.frame, e.x, e.y, e.facing, e.hurtT, e.hp<=0, true, idx===battle.selectedEnemyIdx);
-        }});
-      });
-      battle.heroes.forEach(h => {
-        renderables.push({ y: h.y, fn: () => {
-          drawSprite(h.sprite, h.frame, h.x, h.y, h.facing, h.hurtT, h.hp<=0, false, false);
-          if (battle.activeHero === h && !battle.ended) {
-            const ay = Math.round(h.y - 66 + Math.sin(timeSec * 10) * 2.5);
-            ctx.fillStyle = '#ffd966';
-            ctx.beginPath(); ctx.moveTo(h.x, ay+6); ctx.lineTo(h.x-5, ay); ctx.lineTo(h.x+5, ay); ctx.closePath(); ctx.fill();
-          }
-        }});
-      });
+      battle.enemies.forEach((e, idx) => renderables.push({ y: e.y, fn: () => {
+        if (e.charging && e.hp > 0) drawGlow(e.x, e.y - 20, 42 + Math.sin(timeSec*18)*6, 'rgba(130, 90, 255, 0.45)');
+        drawSprite(e.sprite, e.frame, e.x, e.y, e.facing, e.hurtT, e.hp<=0, true, idx===battle.selectedEnemyIdx);
+      }}));
+      battle.heroes.forEach(h => renderables.push({ y: h.y, fn: () => {
+        drawSprite(h.sprite, h.frame, h.x, h.y, h.facing, h.hurtT, h.hp<=0, false, false);
+        if (battle.activeHero === h && !battle.ended) {
+          const ay = Math.round(h.y - 66 + Math.sin(timeSec * 10) * 2.5);
+          ctx.fillStyle = '#ffd966';
+          ctx.beginPath(); ctx.moveTo(h.x, ay+6); ctx.lineTo(h.x-5, ay); ctx.lineTo(h.x+5, ay); ctx.closePath(); ctx.fill();
+        }
+      }}));
     } else if (mode === 'action' && action) {
       const k = action.kael, l = action.lina;
       renderables.push({ y: k.y, fn: () => drawSprite('traveler', k.frame, k.x, k.y, k.facing, k.hurtT, k.hp<=0, false, false, k.invulnT>0 && Math.floor(timeSec*24)%2===0 ? 0.55 : 1) });
       renderables.push({ y: l.y, fn: () => drawSprite('mage', l.frame, l.x, l.y, l.facing) });
-      action.enemies.forEach(e => {
-        renderables.push({ y: e.y, fn: () => {
-          if (e.aiState === 'windup' || e.aiState === 'ult_cast') drawGlow(e.x, e.y - 18, 36, 'rgba(255, 80, 120, 0.45)');
-          drawSprite('wolf', e.frame, e.x, e.y, e.facing, e.hurtT, e.hp<=0, true, false);
-        }});
-      });
+      action.enemies.forEach(e => renderables.push({ y: e.y, fn: () => {
+        if (e.aiState === 'windup' || e.aiState === 'ult_cast') drawGlow(e.x, e.y - 18, 36, 'rgba(255, 80, 120, 0.45)');
+        drawSprite('wolf', e.frame, e.x, e.y, e.facing, e.hurtT, e.hp<=0, true, false);
+      }}));
     }
     renderables.sort((a,b) => a.y - b.y).forEach(r => r.fn());
 
-    // Action Slash Arc Visual
     if (mode === 'action' && action && action.slashArc) {
-      const s = action.slashArc;
-      const a = s.t / s.maxT;
-      ctx.save();
-      ctx.translate(Math.round(s.x), Math.round(s.y));
-      if (s.facing < 0) ctx.scale(-1, 1);
+      const s = action.slashArc, a = s.t / s.maxT;
+      ctx.save(); ctx.translate(Math.round(s.x), Math.round(s.y)); if (s.facing < 0) ctx.scale(-1, 1);
       ctx.strokeStyle = s.step === 3 ? `rgba(255, 224, 102, ${a})` : `rgba(140, 245, 255, ${a})`;
       ctx.lineWidth = s.step === 3 ? 5 : 3;
       ctx.beginPath(); ctx.arc(-6, 0, s.step === 3 ? 28 : 22, -1.1, 1.1); ctx.stroke();
       ctx.restore();
     }
-
-    // Projectiles
     for (const pr of projectiles) {
-      if (pr.kind === 'fira') {
-        drawGlow(pr.x, pr.y, 18, 'rgba(255, 110, 40, 0.7)');
-        ctx.fillStyle = '#fff176'; ctx.fillRect(Math.round(pr.x)-4, Math.round(pr.y)-4, 8, 8);
-      } else if (pr.kind === 'steam') {
-        drawGlow(pr.x, pr.y, 16, 'rgba(255, 215, 130, 0.65)');
-        ctx.fillStyle = '#fff5db'; ctx.fillRect(Math.round(pr.x)-6, Math.round(pr.y)-3, 12, 6);
-      } else if (pr.kind === 'ice_shard') {
-        drawGlow(pr.x, pr.y, 12, 'rgba(110, 243, 255, 0.7)');
-        ctx.fillStyle = '#d6fbff'; ctx.fillRect(Math.round(pr.x)-3, Math.round(pr.y)-3, 6, 6);
-      } else {
-        drawGlow(pr.x, pr.y, 12, 'rgba(255, 140, 90, 0.65)');
-        ctx.fillStyle = '#ffd54f'; ctx.fillRect(Math.round(pr.x)-3, Math.round(pr.y)-3, 6, 6);
-      }
+      if (pr.kind === 'fira') { drawGlow(pr.x, pr.y, 18, 'rgba(255, 110, 40, 0.7)'); ctx.fillStyle = '#fff176'; ctx.fillRect(Math.round(pr.x)-4, Math.round(pr.y)-4, 8, 8); }
+      else if (pr.kind === 'steam') { drawGlow(pr.x, pr.y, 16, 'rgba(255, 215, 130, 0.65)'); ctx.fillStyle = '#fff5db'; ctx.fillRect(Math.round(pr.x)-6, Math.round(pr.y)-3, 12, 6); }
+      else if (pr.kind === 'ice_shard') { drawGlow(pr.x, pr.y, 12, 'rgba(110, 243, 255, 0.7)'); ctx.fillStyle = '#d6fbff'; ctx.fillRect(Math.round(pr.x)-3, Math.round(pr.y)-3, 6, 6); }
+      else { drawGlow(pr.x, pr.y, 12, 'rgba(255, 140, 90, 0.65)'); ctx.fillStyle = '#ffd54f'; ctx.fillRect(Math.round(pr.x)-3, Math.round(pr.y)-3, 6, 6); }
     }
-
-    for (const pt of particles) {
-      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-      ctx.fillStyle = pt.color; ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
-    }
+    for (const pt of particles) { ctx.globalAlpha = Math.max(0, pt.life/pt.maxLife); ctx.fillStyle = pt.color; ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size); }
     ctx.globalAlpha = 1;
-
-    for (const s of snow) {
-      ctx.fillStyle = `rgba(218, 238, 255, ${Math.min(1, s.a + blizzardBoost*0.25)})`;
-      ctx.fillRect(Math.round(s.x), Math.round(s.y), s.sz, s.sz);
-    }
-
+    for (const s of snow) { ctx.fillStyle = `rgba(218, 238, 255, ${Math.min(1, s.a + blizzardBoost*0.25)})`; ctx.fillRect(Math.round(s.x), Math.round(s.y), s.sz, s.sz); }
     ctx.textAlign = 'center';
     for (const ft of floatTexts) {
-      ctx.globalAlpha = Math.min(1, (ft.life / ft.maxLife) * 1.6);
-      const sz = Math.round(13 * ft.scale);
-      ctx.font = `900 ${sz}px monospace`;
+      ctx.globalAlpha = Math.min(1, (ft.life/ft.maxLife)*1.6);
+      ctx.font = `900 ${Math.round(13*ft.scale)}px monospace`;
       ctx.fillStyle = '#090e20'; ctx.fillText(ft.text, Math.round(ft.x)+1, Math.round(ft.y)+1);
       ctx.fillStyle = ft.color;  ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
     }
     ctx.globalAlpha = 1;
-
-    if (flashAlpha > 0) {
-      ctx.fillStyle = flashColor; ctx.globalAlpha = flashAlpha;
-      ctx.fillRect(0, 0, 640, 360); ctx.globalAlpha = 1;
-    }
+    if (flashAlpha > 0) { ctx.fillStyle = flashColor; ctx.globalAlpha = flashAlpha; ctx.fillRect(0, 0, 640, 360); ctx.globalAlpha = 1; }
     ctx.restore();
   }
 
@@ -1885,9 +1759,9 @@
     requestAnimationFrame(loop);
   }
   function onReady() {
+    syncDeckVisibility();
     requestAnimationFrame(loop);
-    // Launch FF6 opening story dialogue automatically on first entry!
-    setTimeout(() => startDialogue(STORY_INTRO), 300);
+    setTimeout(() => startDialogue(STORY_INTRO), 260);
   }
 })();
 </script>
